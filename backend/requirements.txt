@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+python-multipart
+numpy
+opencv-python==4.10.0.84

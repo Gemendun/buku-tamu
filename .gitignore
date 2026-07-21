@@ -1,0 +1,21 @@
+# Dependencies & Environments
+frontend/node_modules/
+backend/venv/
+backend/env/
+backend/__pycache__/
+*.pyc
+
+# Next.js Build Output
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# Database / Mock Data (Opsional: Jika tidak ingin data dummy terbawa)
+# backend/*.pkl
+
+# OS / IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
