@@ -313,52 +313,89 @@ export default function AdminDashboard() {
         
         <div className={styles.headerContainer}>
           <div>
-            <h1 className={styles.headerTitle}>
-              <span style={{ color: '#3b82f6' }}>Admin</span><span style={{ color: '#f59e0b' }}>Dashboard</span>
+            <h1 className={styles.headerTitle} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <span style={{ color: '#38BDF8', fontWeight: 900 }}>ADMIN</span>
+              <span style={{ color: '#F59E0B', fontWeight: 900 }}>DASHBOARD</span>
             </h1>
             <p className={styles.headerSubtitle}>
               Manajemen Database Biometrik LPMP
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <motion.button 
-              whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(245, 158, 11, 0.4)' }} 
+              whileTap={{ scale: 0.96 }}
               onClick={exportToCSV}
-              className="btn"
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.2)' }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
+                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(20, 35, 65, 0.85) 100%)',
+                border: '1px solid rgba(245, 158, 11, 0.75)',
+                borderTop: '1px solid rgba(254, 240, 138, 0.95)',
+                color: '#FDE68A',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                boxShadow: '0 6px 20px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
+                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              Unduh CSV
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Unduh CSV</span>
             </motion.button>
+
             <motion.button 
-              whileHover={{ scale: 1.05, backgroundColor: 'rgba(59, 130, 246, 0.2)', borderColor: 'rgba(59, 130, 246, 0.4)' }} whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(56, 189, 248, 0.4)' }} 
+              whileTap={{ scale: 0.96 }}
               onClick={handleRefresh}
               disabled={loading}
-              className="btn btn-ghost"
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', color: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)' }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
+                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
+                background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, rgba(20, 35, 65, 0.85) 100%)',
+                border: '1px solid rgba(56, 189, 248, 0.75)',
+                borderTop: '1px solid rgba(224, 242, 254, 0.95)',
+                color: '#BAE6FD',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                boxShadow: '0 6px 20px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
+                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                opacity: loading ? 0.6 : 1
+              }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }}>
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-9.21l5.67-5.67"/>
               </svg>
-              Refresh
+              <span>Refresh</span>
             </motion.button>
+
             <motion.button 
-              whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(239, 68, 68, 0.4)' }} 
+              whileTap={{ scale: 0.96 }}
               onClick={() => { setIsAuthenticated(false); setPin(''); setPinError(false); }}
-              className="btn"
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: 'var(--error)', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
+                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, rgba(35, 20, 35, 0.85) 100%)',
+                border: '1px solid rgba(239, 68, 68, 0.75)',
+                borderTop: '1px solid rgba(254, 202, 202, 0.95)',
+                color: '#FCA5A5',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                boxShadow: '0 6px 20px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
+                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F87171" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
-              Lock
+              <span>Lock</span>
             </motion.button>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', flexWrap: 'wrap' }}>
           <motion.div whileHover={{ scale: 1.02 }} className={`panel-glass ${styles.statCard}`}>
-            <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {activeTab === 'faces' ? (
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
               ) : (
@@ -392,29 +429,58 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, padding: 6, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 99, width: 'max-content', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-          <button 
+        <div style={{
+          display: 'flex',
+          gap: 8,
+          padding: '6px',
+          borderRadius: '16px',
+          background: 'rgba(10, 18, 36, 0.65)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
+          width: 'max-content'
+        }}>
+          <motion.button 
+            whileHover={{ scale: activeTab === 'faces' ? 1 : 1.02, backgroundColor: activeTab === 'faces' ? undefined : 'rgba(255,255,255,0.06)' }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('faces')}
             style={{ 
               padding: '10px 24px', 
-              background: activeTab === 'faces' ? 'linear-gradient(to right, rgba(212,175,55,0.2), rgba(212,175,55,0.05))' : 'transparent',
-              color: activeTab === 'faces' ? '#f59e0b' : 'var(--text-2)',
-              border: 'none', borderRadius: 99, cursor: 'pointer', fontWeight: 600, fontSize: '0.95rem', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              boxShadow: activeTab === 'faces' ? '0 4px 12px rgba(0,0,0,0.2)' : 'none'
+              borderRadius: '12px',
+              borderWidth: '1px',
+              borderStyle: 'solid',
+              borderColor: activeTab === 'faces' 
+                ? 'rgba(255, 255, 255, 0.95) rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.5)' 
+                : 'transparent',
+              background: activeTab === 'faces' ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(20, 35, 65, 0.85) 100%)' : 'transparent',
+              color: '#FFFFFF',
+              cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+              boxShadow: activeTab === 'faces' ? '0 6px 20px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255,255,255,0.4)' : 'none',
+              display: 'flex', alignItems: 'center', gap: 8
             }}>
-            👤 Data Wajah (Biometrik)
-          </button>
-          <button 
+            <span>👤 Data Wajah (Biometrik)</span>
+          </motion.button>
+          <motion.button 
+            whileHover={{ scale: activeTab === 'visits' ? 1 : 1.02, backgroundColor: activeTab === 'visits' ? undefined : 'rgba(255,255,255,0.06)' }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('visits')}
             style={{ 
               padding: '10px 24px', 
-              background: activeTab === 'visits' ? 'linear-gradient(to right, rgba(212,175,55,0.2), rgba(212,175,55,0.05))' : 'transparent',
-              color: activeTab === 'visits' ? '#f59e0b' : 'var(--text-2)',
-              border: 'none', borderRadius: 99, cursor: 'pointer', fontWeight: 600, fontSize: '0.95rem', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              boxShadow: activeTab === 'visits' ? '0 4px 12px rgba(0,0,0,0.2)' : 'none'
+              borderRadius: '12px',
+              borderWidth: '1px',
+              borderStyle: 'solid',
+              borderColor: activeTab === 'visits' 
+                ? 'rgba(255, 255, 255, 0.95) rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.5)' 
+                : 'transparent',
+              background: activeTab === 'visits' ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(20, 35, 65, 0.85) 100%)' : 'transparent',
+              color: '#FFFFFF',
+              cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+              boxShadow: activeTab === 'visits' ? '0 6px 20px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255,255,255,0.4)' : 'none',
+              display: 'flex', alignItems: 'center', gap: 8
             }}>
-            📋 Riwayat Kunjungan
-          </button>
+            <span>📋 Riwayat Kunjungan</span>
+          </motion.button>
         </div>
 
         <div className={`panel-glass ${styles.tableContainer}`}>
@@ -435,7 +501,7 @@ export default function AdminDashboard() {
           <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '500px', borderTop: '1px solid rgba(255,255,255,0.05)' }} className="custom-scroll">
             {activeTab === 'faces' ? (
               <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                <thead style={{ backgroundColor: 'rgba(11, 16, 26, 0.95)', backdropFilter: 'blur(10px)', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: 1, color: 'var(--text-2)', position: 'sticky', top: 0, zIndex: 5, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
+                <thead style={{ backgroundColor: 'rgba(15, 25, 48, 0.95)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: 1.5, color: '#94A3B8', position: 'sticky', top: 0, zIndex: 5, borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
                   <tr>
                     <th style={{ padding: '16px 24px', fontWeight: 600 }}>Nama Terdaftar</th>
                     <th style={{ padding: '16px 24px', fontWeight: 600 }}>Jabatan / Instansi</th>

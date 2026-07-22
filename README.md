@@ -62,4 +62,30 @@ Proyek ini **TIDAK MENGGUNAKAN PHP / COMPOSER / LARAVEL**. Anda hanya perlu meny
 
 ---
 
+## 🐙 Panduan Kolaborasi GitHub (Version Control)
+
+Proyek ini telah dikonfigurasi sebagai **Monorepo** (Satu repositori GitHub membawahi *Frontend* dan *Backend*). Jika Anda bekerja menggunakan GitHub, ikuti aturan berikut:
+
+### 1. Menarik Kode ke Laptop Baru (Clone/Pull)
+Setelah melakukan `git clone` atau `git pull` dari GitHub di laptop yang baru, proyek **belum bisa langsung dijalankan** karena dependensi tidak ikut terunggah. Anda wajib mengunduhnya kembali:
+- Buka terminal di folder `frontend` $\rightarrow$ ketik `npm install`
+- Buka terminal di folder `backend` $\rightarrow$ ketik `pip install -r requirements.txt`
+
+### 2. Menyimpan Progres Harian (Git Flow)
+Setiap kali Anda selesai mengetik fitur baru atau hendak beristirahat, biasakan untuk selalu menyimpan "*Checkpoint*" ke GitHub menggunakan 3 perintah sakti ini di terminal utama (akar proyek):
+
+```bash
+# 1. Daftarkan semua perubahan kode
+git add .
+
+# 2. Beri label pesan tentang fitur yang baru dikerjakan
+git commit -m "Deskripsi progres hari ini, misal: Fix UI Dashboard"
+
+# 3. Luncurkan dan amankan kode ke GitHub
+git push
+```
+*Catatan: Pastikan Anda **TIDAK PERNAH** menghapus file `.gitignore` di akar proyek, karena file itulah yang bertugas melindungi GitHub Anda dari tumpukan sampah `node_modules`.*
+
+---
+
 *Dikembangkan untuk Tugas Kerja Praktek / Magang BBPMP Jawa Tengah (2026).*
