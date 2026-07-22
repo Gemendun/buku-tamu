@@ -2,7 +2,7 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
 import axios from 'axios';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const API_BASE = 'http://localhost:8000/api/v1';
 
@@ -67,7 +67,7 @@ function FaceGuide({
   isScanning?: boolean;
   poseDir?: string;
 }) {
-  const guideColor = isScanning ? '#38BDF8' : 'rgba(255,255,255,0.55)';
+  const guideColor = isScanning ? '#FFFFFF' : 'rgba(255,255,255,0.75)';
   return (
     <svg
       className="absolute inset-0 w-full h-full"
@@ -79,7 +79,7 @@ function FaceGuide({
         {/* Mask: white = visible, black = cutout (face area stays clear) */}
         <mask id="vmask">
           <rect width="640" height="480" fill="white" />
-          <ellipse cx="320" cy="218" rx="138" ry="168" fill="black" />
+          <ellipse cx="320" cy="210" rx="105" ry="130" fill="black" />
         </mask>
         <filter id="glow">
           <feGaussianBlur stdDeviation="3" result="blur" />
@@ -93,7 +93,7 @@ function FaceGuide({
         mask="url(#vmask)" />
 
       {/* Face guide oval — dashed when idle, solid when scanning */}
-      <ellipse cx="320" cy="218" rx="138" ry="168"
+      <ellipse cx="320" cy="210" rx="105" ry="130"
         fill="none"
         stroke={guideColor}
         strokeWidth={isScanning ? 2.5 : 1.8}
@@ -104,10 +104,10 @@ function FaceGuide({
 
       {/* Corner brackets (4 corners around oval bbox) */}
       {[
-        { x: 174, y: 44, h: [0, 20], v: [0, 20] }, // TL
-        { x: 466, y: 44, h: [-20, 0], v: [0, 20] }, // TR
-        { x: 174, y: 394, h: [0, 20], v: [-20, 0] }, // BL
-        { x: 466, y: 394, h: [-20, 0], v: [-20, 0] }, // BR
+        { x: 205, y: 70, h: [0, 18], v: [0, 18] }, // TL
+        { x: 435, y: 70, h: [-18, 0], v: [0, 18] }, // TR
+        { x: 205, y: 350, h: [0, 18], v: [-18, 0] }, // BL
+        { x: 435, y: 350, h: [-18, 0], v: [-18, 0] }, // BR
       ].map((c, i) => (
         <g key={i} stroke={guideColor} strokeWidth="2.5" strokeLinecap="round">
           <line x1={c.x} y1={c.y} x2={c.x + c.h[0]} y2={c.y} />
@@ -117,9 +117,9 @@ function FaceGuide({
 
       {/* Direction arrow during guided pose */}
       {poseDir && (
-        <text x="320" y="54" textAnchor="middle"
-          fill="#38BDF8" fontSize="28" fontWeight="900"
-          fontFamily="'Inter', sans-serif"
+        <text x="320" y="46" textAnchor="middle"
+          fill="#38BDF8" fontSize="26" fontWeight="900"
+          fontFamily="'Outfit', sans-serif"
           filter="url(#glow)">
           {poseDir}
         </text>
@@ -127,9 +127,9 @@ function FaceGuide({
 
       {/* Top hint text */}
       {!isScanning && (
-        <text x="320" y="35" textAnchor="middle"
-          fill="rgba(255,255,255,0.7)" fontSize="13"
-          fontFamily="'Inter', sans-serif" letterSpacing="0.04em"
+        <text x="320" y="28" textAnchor="middle"
+          fill="rgba(255,255,255,0.75)" fontSize="12"
+          fontFamily="'Outfit', sans-serif" letterSpacing="0.04em"
           fontWeight="600">
           Posisikan wajah dalam panduan
         </text>
@@ -138,27 +138,14 @@ function FaceGuide({
       {/* Premium Geometric Scan Effects */}
       {isScanning && (
         <>
-          <g style={{ transformOrigin: '320px 218px', animation: 'spinGeo 12s linear infinite' }}>
+          <g style={{ transformOrigin: '320px 210px', animation: 'spinGeo 12s linear infinite' }}>
             {/* Hexagon 1 */}
-            <polygon points="320,38 475,128 475,308 320,398 165,308 165,128"
-              fill="none" stroke="rgba(56,189,248,0.6)" strokeWidth="1" strokeDasharray="10 5" filter="url(#glow)" />
-            {/* Hexagon 2 */}
-            <polygon points="320,8 493,108 493,328 320,428 147,328 147,108"
-              fill="none" stroke="rgba(56,189,248,0.2)" strokeWidth="0.5" />
+            <polygon points="320,70 430,140 430,280 320,350 210,280 210,140"
+              fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeDasharray="10 5" filter="url(#glow)" />
           </g>
-          <g style={{ transformOrigin: '320px 218px', animation: 'spinGeoReverse 16s linear infinite' }}>
+          <g style={{ transformOrigin: '320px 210px', animation: 'spinGeoReverse 16s linear infinite' }}>
             {/* Outer dotted ring */}
-            <circle cx="320" cy="218" r="195" fill="none" stroke="rgba(56, 189, 248, 0.4)" strokeWidth="1.5" strokeDasharray="1 12" strokeLinecap="round" />
-            {/* Inner dashed hexagon */}
-            <polygon points="320,58 458,138 458,298 320,378 182,298 182,138"
-              fill="none" stroke="rgba(56,189,248,0.4)" strokeWidth="1.5" strokeDasharray="20 15 5 15" />
-          </g>
-          {/* Target Reticle Crosshairs */}
-          <g stroke="rgba(56,189,248,0.7)" strokeWidth="1.5" filter="url(#glow)" opacity="0.6">
-            <line x1="320" y1="18" x2="320" y2="38" />
-            <line x1="320" y1="398" x2="320" y2="418" />
-            <line x1="120" y1="218" x2="140" y2="218" />
-            <line x1="500" y1="218" x2="520" y2="218" />
+            <circle cx="320" cy="210" r="138" fill="none" stroke="rgba(255, 255, 255, 0.3)" strokeWidth="1.5" strokeDasharray="1 12" strokeLinecap="round" />
           </g>
         </>
       )}
@@ -167,7 +154,7 @@ function FaceGuide({
 }
 
 /* ══════════════════════════════════════════════════════════
-   GUIDED POSE OVERLAY — info panel BELOW oval, not over face
+   GUIDED POSE OVERLAY — Modern Executive Glass
 ══════════════════════════════════════════════════════════ */
 function GuidedPosePanel({
   poseStep, countdown, captured,
@@ -177,83 +164,101 @@ function GuidedPosePanel({
   captured: number;
 }) {
   const pose = POSES[poseStep];
+  const isErr = countdown === 99;
+  const isOk = countdown === 0;
+
+  const themeColor = isErr ? '#F59E0B' : isOk ? '#10B981' : '#38BDF8';
+  const statusLabel = isErr ? `Posisi Perlu Disesuaikan: ${pose.label}` : isOk ? 'Sampel Terrekam!' : pose.label;
+  const hintText = isErr ? `Mohon perbaiki posisi. ${pose.hint}` : isOk ? 'Menyimpan data biometrik...' : pose.hint;
+
   return (
     <div
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', zIndex: 20, pointerEvents: 'none' }}
     >
       {/* Bottom Strip: Instruction + Progress */}
       <div style={{
-        background: 'linear-gradient(to top, rgba(0,8,30,0.98) 0%, rgba(0,8,30,0.9) 60%, transparent 100%)',
-        padding: '16px 20px 16px',
-        display: 'flex', flexDirection: 'column', gap: 8
+        background: 'linear-gradient(to top, rgba(4, 11, 28, 0.96) 0%, rgba(4, 11, 28, 0.85) 70%, transparent 100%)',
+        backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+        padding: '14px 18px 12px',
+        display: 'flex', flexDirection: 'column', gap: 10,
+        borderTop: '1px solid rgba(255, 255, 255, 0.12)'
       }}>
 
         {/* Row 1: Clear Instruction Text */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
-            width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-            background: countdown === 99 ? '#EF4444' : countdown === 0 ? '#22C55E' : '#38BDF8',
-            boxShadow: `0 0 10px ${countdown === 99 ? '#EF4444' : countdown === 0 ? '#22C55E' : '#38BDF8'}`
-          }} />
-          <div>
+            width: 36, height: 36, borderRadius: '10px', flexShrink: 0,
+            background: isErr ? 'rgba(245, 158, 11, 0.15)' : isOk ? 'rgba(16, 185, 129, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+            border: `1px solid ${themeColor}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: `0 0 16px ${themeColor}40`
+          }}>
+            <span style={{ color: themeColor, fontSize: 16, fontWeight: 800 }}>
+              {isErr ? '⚠️' : isOk ? '✓' : '👤'}
+            </span>
+          </div>
+
+          <div style={{ flex: 1 }}>
             <h2 style={{
-              fontSize: 12, fontWeight: 800, textTransform: 'uppercase', margin: 0, letterSpacing: '0.05em',
-              color: countdown === 99 ? '#FECACA' : countdown === 0 ? '#BBF7D0' : '#E0F2FE',
-              textShadow: '0 2px 4px rgba(0,0,0,0.8), 0 0 10px rgba(0,0,0,0.5)',
-              fontFamily: 'monospace'
+              fontSize: 13, fontWeight: 800, textTransform: 'uppercase', margin: 0, letterSpacing: '0.04em',
+              color: '#FFFFFF',
+              fontFamily: "'Outfit', sans-serif"
             }}>
-              <span className="anim-blink" style={{ marginRight: 6, color: countdown === 99 ? '#EF4444' : countdown === 0 ? '#22C55E' : '#38BDF8' }}>█</span>
-              {countdown === 99 ? `SYSTEM_ERR: ${pose.label}` : countdown === 0 ? 'DATA_RECORDED: OK' : pose.label}
+              {statusLabel}
             </h2>
             <p style={{
-              fontSize: 10, color: 'rgba(255,255,255,0.8)', margin: 0, marginTop: 2, fontWeight: 500, letterSpacing: '0.02em',
-              textShadow: '0 1px 3px rgba(0,0,0,0.8)', fontFamily: 'monospace'
+              fontSize: 11, color: 'rgba(255, 255, 255, 0.8)', margin: 0, marginTop: 2, fontWeight: 500, letterSpacing: '0.01em',
+              fontFamily: "'Outfit', sans-serif"
             }}>
-              {countdown === 99 ? `> Perbaiki posisi. ${pose.hint}` : countdown === 0 ? '> Menyimpan kalibrasi biometrik...' : `> ${pose.hint}`}
+              {hintText}
             </p>
-          </div>
-        </div>
-
-        {/* Row 2: Progress Bar and Ring Container */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 9, color: 'var(--text-2)', fontWeight: 700, marginBottom: 6, letterSpacing: '0.05em' }}>
-              TAHAP VERIFIKASI: {captured} DARI {POSES.length}
-            </p>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {POSES.map((_, i) => (
-                <div key={i} style={{
-                  height: 4, flex: 1, borderRadius: 99,
-                  background: i < captured ? '#22C55E' : i === poseStep ? '#38BDF8' : 'rgba(255,255,255,0.15)',
-                  boxShadow: i === poseStep ? '0 0 10px rgba(56,189,248,0.5)' : 'none',
-                  transition: 'all 0.3s'
-                }} />
-              ))}
-            </div>
           </div>
 
           {/* Action Ring Countdown */}
-          <div style={{ position: 'relative', width: 40, height: 40, flexShrink: 0 }}>
-            <svg width="40" height="40" viewBox="0 0 40 40" style={{ transform: 'rotate(-90deg)' }}>
-              <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+          <div style={{ position: 'relative', width: 38, height: 38, flexShrink: 0 }}>
+            <svg width="38" height="38" viewBox="0 0 40 40" style={{ transform: 'rotate(-90deg)' }}>
+              <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
               <circle cx="20" cy="20" r="16" fill="none"
-                stroke={countdown === 99 ? '#EF4444' : countdown === 0 ? '#22C55E' : '#38BDF8'}
+                stroke={themeColor}
                 strokeWidth="3" strokeLinecap="round"
                 strokeDasharray={`${2 * Math.PI * 16}`}
-                strokeDashoffset={countdown === 99 || countdown === 0 ? 0 : `${2 * Math.PI * 16 * (1 - countdown / CD)}`}
+                strokeDashoffset={isErr || isOk ? 0 : `${2 * Math.PI * 16 * (1 - countdown / CD)}`}
                 style={{ transition: 'stroke-dashoffset 0.2s linear, stroke 0.3s' }}
               />
             </svg>
             <span style={{
               position: 'absolute', inset: 0,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontFamily: 'JetBrains Mono, monospace', fontWeight: 800, fontSize: 14,
-              color: countdown === 99 ? '#EF4444' : countdown === 0 ? '#22C55E' : '#38BDF8',
+              fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 13,
+              color: themeColor,
             }}>
-              {countdown === 99 ? '!' : countdown === 0 ? '✓' : countdown}
+              {isErr ? '!' : isOk ? '✓' : countdown}
             </span>
           </div>
         </div>
+
+        {/* Row 2: Progress Steps Bar */}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+            <span style={{ fontSize: 9, color: 'rgba(255, 255, 255, 0.65)', fontWeight: 700, letterSpacing: '0.05em' }}>
+              PROSES REGISTRASI BIOMETRIK
+            </span>
+            <span style={{ fontSize: 9, color: themeColor, fontWeight: 800 }}>
+              {captured} / {POSES.length} SAMPEL TERREKAM
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {POSES.map((_, i) => (
+              <div key={i} style={{
+                height: 4, flex: 1, borderRadius: 99,
+                background: i < captured ? '#10B981' : i === poseStep ? '#38BDF8' : 'rgba(255,255,255,0.15)',
+                boxShadow: i === poseStep ? '0 0 12px rgba(56, 189, 248, 0.6)' : 'none',
+                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+              }} />
+            ))}
+          </div>
+        </div>
+
       </div>
     </div>
   );
@@ -278,7 +283,7 @@ function CameraCard({
 }) {
   return (
     <div className={`camera-wrapper ${isScanning ? 'scanning' : ''}`}
-      style={{ aspectRatio: '4/3' }}>
+      style={{ height: '100%', minHeight: 460, display: 'flex', flexDirection: 'column' }}>
 
       <Webcam
         audio={false}
@@ -330,22 +335,22 @@ function CameraCard({
         </div>
       )}
 
-      {/* Live Warning / Error Message Overlay */}
+      {/* Live Warning / Error Message Overlay — Compact Top Floating Pill */}
       {scanWarning && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ zIndex: 35, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: 10, left: 0, right: 0, zIndex: 35, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
           <div style={{
-            background: 'rgba(239, 68, 68, 0.85)',
-            border: '1px solid #FCA5A5',
-            padding: '12px 24px',
-            borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(239, 68, 68, 0.4)',
-            backdropFilter: 'blur(4px)',
+            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.95) 0%, rgba(185, 28, 28, 0.98) 100%)',
+            border: '1px solid rgba(254, 202, 202, 0.9)',
+            padding: '6px 18px',
+            borderRadius: '999px',
+            boxShadow: '0 6px 20px rgba(239, 68, 68, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
+            backdropFilter: 'blur(12px)',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px'
+            gap: '6px'
           }}>
-            <span style={{ fontSize: 24 }}>⚠️</span>
-            <span style={{ color: '#fff', fontWeight: 700, letterSpacing: '0.05em' }}>{scanWarning}</span>
+            <span style={{ fontSize: 13 }}>⚠️</span>
+            <span style={{ color: '#ffffff', fontWeight: 800, fontSize: 12, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>{scanWarning}</span>
           </div>
         </div>
       )}
@@ -381,317 +386,266 @@ function CameraCard({
 }
 
 function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
-  const themeColor = reason === 'manual' ? '#F59E0B' : '#38BDF8';
-
   return (
     <div className="panel-strong" style={{
-      flex: 1,
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start',
+      flex: 1, height: '100%', minHeight: 460,
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       position: 'relative', overflow: 'hidden',
-      padding: '24px 24px 28px', gap: 20,
-      background: 'linear-gradient(180deg, rgba(14, 25, 52, 0.85) 0%, rgba(9, 18, 38, 0.92) 100%)',
+      padding: '20px 20px 22px', gap: 24,
+      background: 'linear-gradient(180deg, rgba(6, 14, 32, 0.92) 0%, rgba(4, 10, 24, 0.96) 100%)',
       backdropFilter: 'blur(28px)',
       WebkitBackdropFilter: 'blur(28px)',
       borderRadius: 24,
-      border: '1.5px solid rgba(255, 255, 255, 0.25)',
-      borderTop: '1.5px solid rgba(255, 255, 255, 0.45)',
-      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25)'
+      border: '1.5px solid rgba(255, 255, 255, 0.35)',
+      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
     }}>
-      {/* Top Accent Strip */}
+      {/* Premium White Blueprint Grid Overlay */}
       <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, height: 3,
-        background: `linear-gradient(90deg, transparent 0%, ${themeColor} 50%, transparent 100%)`,
-        boxShadow: `0 0 16px ${themeColor}`
+        position: 'absolute', inset: 0,
+        backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px)',
+        backgroundSize: '32px 32px',
+        backgroundPosition: 'center center',
+        pointerEvents: 'none',
+        opacity: 0.8
       }} />
 
-      {/* Top Header Icon & Section Tag */}
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-
-        {/* Animated 3D Glass Emblem Orb */}
-        <motion.div
-          animate={{ scale: [1, 1.04, 1] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          style={{
-            width: 62, height: 62, borderRadius: '50%', marginBottom: 12,
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.03) 100%)',
-            backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-            border: `1.5px solid ${themeColor}`,
-            boxShadow: `0 8px 32px rgba(0,0,0,0.4), 0 0 20px ${themeColor}40, inset 0 1px 0 rgba(255,255,255,0.35)`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}
-        >
-          {reason === 'manual' ? (
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 8px rgba(245,158,11,0.6))' }}>
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-          ) : (
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 8px rgba(56,189,248,0.6))' }}>
+      {/* Top Header Icon & Section Title */}
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 20 }}>
+        {/* Animated Executive Glass Emblem Orb */}
+        <div style={{ position: 'relative', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+          {/* Soft Glow Laser Stream Ring */}
+          <div style={{
+            position: 'absolute', inset: 0, borderRadius: '50%',
+            background: 'conic-gradient(from 0deg, transparent 0%, transparent 40%, rgba(56,189,248,0.15) 70%, rgba(56,189,248,0.85) 92%, #FFFFFF 98%, transparent 100%)',
+            animation: 'spinSlow 5s linear infinite',
+            padding: 2,
+            filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.7))',
+            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+            WebkitMaskComposite: 'xor',
+            maskComposite: 'exclude'
+          }} />
+          {/* Inner Emblem Glass Orb with 3D Specular Highlight */}
+          <motion.div
+            animate={{ scale: [1, 1.04, 1] }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              position: 'relative', zIndex: 1,
+              width: 64, height: 64, borderRadius: '50%',
+              background: 'linear-gradient(135deg, rgba(56,189,248,0.12) 0%, rgba(10,20,40,0.7) 100%)',
+              backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+              border: '1px solid rgba(56,189,248,0.35)',
+              boxShadow: '0 10px 28px rgba(0,0,0,0.6), inset 0 1.5px 3px rgba(255,255,255,0.3)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Top Glass Specular Arc Reflection */}
+            <div style={{
+              position: 'absolute', top: 0, left: 0, right: 0, height: '48%',
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 100%)',
+              borderRadius: '50% 50% 0 0', pointerEvents: 'none'
+            }} />
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 10px rgba(56,189,248,0.8))', position: 'relative', zIndex: 2 }}>
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
               <circle cx="9" cy="7" r="4" />
               <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-          )}
-        </motion.div>
+          </motion.div>
+        </div>
 
         <div style={{ textAlign: 'center' }}>
-          <span style={{
-            fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: themeColor, textTransform: 'uppercase',
-            marginBottom: 4, display: 'inline-block', textShadow: `0 0 10px ${themeColor}40`
-          }}>
-            {reason === 'manual' ? 'PETUNJUK PENGISIAN MANUAL' : 'PETUNJUK LAYANAN MANDIRI'}
-          </span>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: '#FFFFFF', marginBottom: 4, letterSpacing: '-0.01em', textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>
-            {reason === 'manual' ? 'Pengisian Buku Tamu' : 'Panduan Registrasi Tamu'}
+          <h4 style={{ fontSize: 11, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 6, filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.4))' }}>
+            Petunjuk Layanan Mandiri
+          </h4>
+          <h2 style={{ fontSize: 22, fontWeight: 900, color: '#FFFFFF', marginBottom: 6, letterSpacing: '-0.01em', textShadow: '0 4px 12px rgba(0,0,0,0.6)' }}>
+            Panduan Registrasi Tamu
           </h2>
-          <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.75)', maxWidth: 360, margin: '0 auto', lineHeight: 1.45 }}>
-            {reason === 'manual'
-              ? 'Lengkapi formulir pendaftaran di sebelah kanan secara benar.'
-              : 'Alur 3 langkah praktis registrasi kunjungan di BBPMP Jawa Tengah.'}
+          <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.7)', maxWidth: 360, margin: '0 auto', lineHeight: 1.4 }}>
+            Alur 3 langkah praktis registrasi kunjungan di BBPMP Jawa Tengah.
           </p>
         </div>
       </div>
 
-      {/* Timeline Steps Connector & Frosted Glass Step Cards */}
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
-
-        {/* Base Timeline Line (White Glass) */}
+      {/* 3 Step Cards with Timeline Connector */}
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* Timeline Connector Line with Animation */}
         <div style={{
-          position: 'absolute', left: 33, top: 22, bottom: 22, width: 2,
-          background: 'rgba(255, 255, 255, 0.2)',
-          zIndex: 0
-        }} />
+          position: 'absolute', top: 30, bottom: 30, left: 36, width: 2,
+          background: 'rgba(255,255,255,0.05)', zIndex: 0, overflow: 'hidden',
+          borderRadius: 2
+        }}>
+          <motion.div
+            animate={{ top: ['-50%', '150%'] }}
+            transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
+            style={{
+              position: 'absolute',
+              left: 0, right: 0, height: '30%',
+              background: 'linear-gradient(to bottom, transparent, rgba(56, 189, 248, 0.4), #38BDF8, #fff, #38BDF8, rgba(56, 189, 248, 0.4), transparent)',
+              boxShadow: '0 0 12px rgba(56, 189, 248, 1)'
+            }}
+          />
+        </div>
 
-        {/* Moving Animated Light Particle (Pure White) */}
-        <motion.div
-          animate={{ top: ['10%', '90%'], opacity: [0.3, 1, 0.3] }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'absolute', left: 31, width: 6, height: 24, borderRadius: 3,
-            background: 'linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0.6))',
-            boxShadow: '0 0 12px rgba(255, 255, 255, 0.8)', zIndex: 0
-          }}
-        />
+        <AnimatePresence mode="wait">
+          {reason === 'manual' ? (
+            <motion.div
+              key="manual"
+              initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.3 }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}
+            >
+              {/* Step 1: Cyan */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(56,189,248,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(56,189,248,0.25), inset 0 0 8px rgba(56,189,248,0.1)' }}>
+                  01
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Isi Data Diri</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Lengkapi nama, instansi, dan keperluan pada formulir.</p>
+                </div>
+                <div style={{ color: '#38BDF8', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(56,189,248,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                </div>
+              </motion.div>
 
-        {reason === 'manual' ? (
-          <>
-            {/* Step 1 Manual */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(245,158,11,0.2)',
-                border: '1.5px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#FBBF24', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(245,158,11,0.4)', marginTop: 2
-              }}>
-                01
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Identitas & Instansi Asal</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Ketik nama lengkap Anda dan nama instansi/sekolah/dinas asal bertugas.
-                </p>
-              </div>
-            </motion.div>
+              {/* Step 2: Amber */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(245,158,11,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(245,158,11,0.25), inset 0 0 8px rgba(245,158,11,0.1)' }}>
+                  02
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Proses Verifikasi</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Sistem memverifikasi dan menyimpan data Anda secara aman.</p>
+                </div>
+                <div style={{ color: '#F59E0B', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(245,158,11,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+                </div>
+              </motion.div>
 
-            {/* Step 2 Manual */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.25 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(245,158,11,0.2)',
-                border: '1.5px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#FBBF24', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(245,158,11,0.4)', marginTop: 2
-              }}>
-                02
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Divisi & Keperluan Kunjungan</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Pilih bidang/divisi yang akan dituju dan tuliskan maksud keperluan Anda.
-                </p>
-              </div>
+              {/* Step 3: Green */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(16,185,129,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(16,185,129,0.25), inset 0 0 8px rgba(16,185,129,0.1)' }}>
+                  03
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Konfirmasi Masuk</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
+                </div>
+                <div style={{ color: '#10B981', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                </div>
+              </motion.div>
             </motion.div>
+          ) : (
+            <motion.div
+              key="idle"
+              initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.3 }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}
+            >
+              {/* Step 1: Cyan */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(56,189,248,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(56,189,248,0.25), inset 0 0 8px rgba(56,189,248,0.1)' }}>
+                  01
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Pilih Metode Layanan</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Gunakan "Buku Tamu" untuk pendaftaran baru, atau "Scan Wajah" jika pernah mendaftar.</p>
+                </div>
+                <div style={{ color: '#38BDF8', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(56,189,248,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
+                </div>
+              </motion.div>
 
-            {/* Step 3 Manual */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.4 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(16,185,129,0.2)',
-                border: '1.5px solid #10B981', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#34D399', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(16,185,129,0.4)', marginTop: 2
-              }}>
-                03
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Simpan & Dapatkan Pass</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Tekan "Simpan Kunjungan" untuk mengonfirmasi kehadiran Anda di BBPMP Jawa Tengah.
-                </p>
-              </div>
-            </motion.div>
-          </>
-        ) : (
-          <>
-            {/* Step 1 Idle */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(56,189,248,0.2)',
-                border: '1.5px solid #38BDF8', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#38BDF8', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(56,189,248,0.4)', marginTop: 2
-              }}>
-                01
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Pilih Metode Layanan</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Gunakan "Buku Tamu" untuk pendaftaran baru, atau "Scan Wajah" jika Anda pernah mendaftar.
-                </p>
-              </div>
-            </motion.div>
+              {/* Step 2: Amber */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(245,158,11,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(245,158,11,0.25), inset 0 0 8px rgba(245,158,11,0.1)' }}>
+                  02
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Isi Form atau Pindai Wajah</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Lengkapi form identitas secara cermat atau ikuti instruksi pemindaian biometrik.</p>
+                </div>
+                <div style={{ color: '#F59E0B', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(245,158,11,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                </div>
+              </motion.div>
 
-            {/* Step 2 Idle */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.25 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(245,158,11,0.2)',
-                border: '1.5px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#FBBF24', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(245,158,11,0.4)', marginTop: 2
-              }}>
-                02
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Isi Form atau Pindai Wajah</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Lengkapi form identitas secara cermat atau ikuti instruksi pemindaian wajah biometrik.
-                </p>
-              </div>
+              {/* Step 3: Green */}
+              <motion.div
+                initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
+                  background: 'rgba(12, 22, 45, 0.25)',
+                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: 16, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                }}
+              >
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(16,185,129,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(16,185,129,0.25), inset 0 0 8px rgba(16,185,129,0.1)' }}>
+                  03
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Konfirmasi Masuk</h4>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
+                </div>
+                <div style={{ color: '#10B981', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.4))' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                </div>
+              </motion.div>
             </motion.div>
-
-            {/* Step 3 Idle */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.4 }}
-              whileHover={{ x: 4, scale: 1.01 }}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px',
-                background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 16,
-                borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                position: 'relative', zIndex: 1
-              }}
-            >
-              <div style={{
-                width: 34, height: 34, borderRadius: '50%', background: 'rgba(16,185,129,0.2)',
-                border: '1.5px solid #10B981', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#34D399', fontSize: 12, fontWeight: 900, flexShrink: 0,
-                boxShadow: '0 0 12px rgba(16,185,129,0.4)', marginTop: 2
-              }}>
-                03
-              </div>
-              <div style={{ flex: 1 }}>
-                <h4 style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginBottom: 3, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Konfirmasi & Akses Masuk</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.85 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                </h4>
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 1.35, margin: 0 }}>
-                  Setelah berhasil, sistem akan mengonfirmasi pendaftaran kunjungan Anda.
-                </p>
-              </div>
-            </motion.div>
-          </>
-        )}
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -883,15 +837,18 @@ function KioskGlassDropdown({ value, onChange, options, disabled }: { value: str
           justify: 'space-between',
           padding: '10px 14px',
           borderRadius: '14px',
-          border: isOpen ? '1px solid rgba(255, 255, 255, 0.4)' : '1px solid rgba(255, 255, 255, 0.15)',
+          border: isOpen ? '1.5px solid rgba(255, 255, 255, 0.55)' : '1px solid rgba(255, 255, 255, 0.18)',
+          borderTop: isOpen ? '1.5px solid rgba(255, 255, 255, 0.7)' : '1px solid rgba(255, 255, 255, 0.3)',
           background: isOpen
-            ? 'rgba(15, 23, 42, 0.85)'
-            : 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            ? 'rgba(14, 28, 58, 0.85)'
+            : 'rgba(8, 16, 36, 0.55)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+          boxShadow: isOpen
+            ? '0 0 12px rgba(255, 255, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            : 'inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 2px 10px rgba(0, 0, 0, 0.2)',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
           gap: '12px'
         }}
       >
@@ -1422,6 +1379,7 @@ function BoardingPassCard({ result }: { result: any }) {
 ══════════════════════════════════════════════════════════ */
 export default function GuestBookApp() {
   const webcamRef = useRef<Webcam>(null!);
+  const cancelProcessRef = useRef(false);
 
   const [statusMsg, setStatusMsg] = useState('Sistem siap. Pilih tab untuk memulai.');
   const [appStatus, setAppStatus] = useState<AppStatus>('idle');
@@ -1480,31 +1438,40 @@ export default function GuestBookApp() {
 
   /* ── Reset checkin ────────────────────────────────────── */
   const resetCheckin = useCallback(() => {
+    cancelProcessRef.current = true;
     setCheckinMode(null);
     setKeperluanInput('');
     setInstansiInput('');
     setDivisiInput('');
     setNamaManual('');
     setJabatanManual('');
+    setNamaReg('');
+    setJabatanReg('');
     setLastResult(null);
+    setGuidedActive(false);
+    setIsScanning(false);
+    setScanWarning(undefined);
+    setPoseStep(0);
+    setCapturedCount(0);
     setAppStatus('idle');
     setStatusMsg('Sistem siap. Pilih tab untuk memulai.');
   }, []);
 
   /* ── Guided Register ─────────────────────────────────── */
   const handleGuidedRegister = async (
-    overrideNama?: string,
-    overrideJabatan?: string,
+    overrideNama?: string | any,
+    overrideJabatan?: string | any,
     onSuccessCallback?: () => void
   ) => {
-    const finalNama = overrideNama !== undefined ? overrideNama : namaReg;
-    const finalJabatan = overrideJabatan !== undefined ? overrideJabatan : jabatanReg;
+    const finalNama = typeof overrideNama === 'string' ? overrideNama : (namaReg || '');
+    const finalJabatan = typeof overrideJabatan === 'string' ? overrideJabatan : (jabatanReg || '');
 
     if (!finalNama.trim()) {
       setStatusMsg('Nama wajib diisi sebelum registrasi biometrik.');
       setAppStatus('error');
       return;
     }
+    cancelProcessRef.current = false;
     setAppStatus('processing');
     setGuidedActive(true);
     setPoseStep(0);
@@ -1519,6 +1486,7 @@ export default function GuestBookApp() {
     let total = 0;
     try {
       for (let p = 0; p < POSES.length; p++) {
+        if (cancelProcessRef.current) break;
         setPoseStep(p);
 
         // Jeda waktu profesional khusus untuk instruksi Liveness Kedipan
@@ -1533,6 +1501,13 @@ export default function GuestBookApp() {
         let eyeClosedFrames = 0;
 
         while (!poseSuccess) {
+          if (cancelProcessRef.current) {
+            setGuidedActive(false);
+            setScanWarning(undefined);
+            setAppStatus('idle');
+            return;
+          }
+
           let currentC = CD - Math.floor((goodFrames / targetFrames) * CD);
           if (currentC < 1) currentC = 1;
           if (goodFrames === 0) currentC = CD;
@@ -1549,6 +1524,12 @@ export default function GuestBookApp() {
 
           try {
             const checkRes = await axios.post(`${API_BASE}/live-check`, checkFd, { timeout: 1500 });
+            if (cancelProcessRef.current) {
+              setGuidedActive(false);
+              setScanWarning(undefined);
+              setAppStatus('idle');
+              return;
+            }
             if (checkRes.data.face_detected) {
               eyeClosedFrames = 0;
               setScanWarning(undefined);
@@ -1593,6 +1574,13 @@ export default function GuestBookApp() {
         await new Promise(r => setTimeout(r, 2000)); // Tahan UI sukses 2.0 detik agar sangat jelas
       }
 
+      if (cancelProcessRef.current) {
+        setGuidedActive(false);
+        setScanWarning(undefined);
+        setAppStatus('idle');
+        return;
+      }
+
       setGuidedActive(false);
       setScanWarning(undefined);
       if (total === 0) throw new Error('Gagal membaca kamera. Pastikan izin kamera diberikan.');
@@ -1622,6 +1610,7 @@ export default function GuestBookApp() {
 
   /* ── Biometric verify ────────────────────────────────── */
   const handleBiometricVerify = async () => {
+    cancelProcessRef.current = false;
     setAppStatus('processing');
     setIsScanning(true);
     setCapturedCount(0);
@@ -1640,6 +1629,12 @@ export default function GuestBookApp() {
       const MAX_ATTEMPTS = 75; // max ~15-20 detik
 
       while (captured < 5 && attempts < MAX_ATTEMPTS) {
+        if (cancelProcessRef.current) {
+          setIsScanning(false);
+          setScanWarning(undefined);
+          setAppStatus('idle');
+          return;
+        }
         attempts++;
         const blob = captureFrame();
         if (blob) {
@@ -1791,7 +1786,7 @@ export default function GuestBookApp() {
   const currentPoseDir = guidedActive ? POSES[poseStep]?.dir : undefined;
 
   return (
-    <main style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <main style={{ minHeight: '100vh', position: 'relative', overflowX: 'hidden' }}>
       {/* Permission modal */}
       {checkinMode === 'asking' && (
         <PermissionModal
@@ -1849,11 +1844,12 @@ export default function GuestBookApp() {
               gap: 6,
               padding: '6px',
               borderRadius: '16px',
-              background: 'rgba(10, 18, 36, 0.65)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)'
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(10, 18, 36, 0.65) 100%)',
+              backdropFilter: 'blur(24px) saturate(160%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(160%)',
+              border: '1.5px solid rgba(255, 255, 255, 0.45)',
+              borderTop: '1.5px solid rgba(255, 255, 255, 0.75)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 0 16px rgba(255, 255, 255, 0.12)'
             }}>
               <motion.button
                 whileHover={{ scale: activeTab === 'manual' ? 1 : 1.02, backgroundColor: activeTab === 'manual' ? undefined : 'rgba(255,255,255,0.06)' }}
@@ -1864,16 +1860,16 @@ export default function GuestBookApp() {
                   padding: '12px 16px', borderRadius: 12, fontSize: 13, fontWeight: 700,
                   transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer',
                   background: activeTab === 'manual'
-                    ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(20, 35, 65, 0.85) 100%)'
+                    ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.45) 0%, rgba(180, 83, 9, 0.65) 100%)'
                     : 'transparent',
                   borderWidth: '1px',
                   borderStyle: 'solid',
                   borderColor: activeTab === 'manual'
-                    ? 'rgba(254, 240, 138, 0.95) rgba(245, 158, 11, 0.75) rgba(245, 158, 11, 0.75) rgba(245, 158, 11, 0.75)'
+                    ? 'rgba(254, 240, 138, 0.95) rgba(245, 158, 11, 0.8) rgba(245, 158, 11, 0.8) rgba(245, 158, 11, 0.8)'
                     : 'transparent',
                   color: activeTab === 'manual' ? '#FFFFFF' : 'rgba(255,255,255,0.7)',
                   boxShadow: activeTab === 'manual'
-                    ? '0 6px 20px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255,255,255,0.3)'
+                    ? '0 8px 24px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.4)'
                     : 'none'
                 }}
               >
@@ -1986,27 +1982,60 @@ export default function GuestBookApp() {
                   </div>
 
                   {appStatus === 'success' && lastResult && (
-                    <div style={{ marginTop: 12 }}>
-                      <BoardingPassCard result={lastResult} />
-                    </div>
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      style={{
+                        position: 'fixed', inset: 0, zIndex: 99999,
+                        background: 'rgba(2, 6, 23, 0.88)',
+                        backdropFilter: 'blur(28px)',
+                        WebkitBackdropFilter: 'blur(28px)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '24px'
+                      }}
+                    >
+                      <div style={{ maxWidth: 500, width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        <div style={{ textAlign: 'center' }}>
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                            style={{
+                              width: 60, height: 60, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)',
+                              border: '2px solid #10B981', color: '#10B981', display: 'inline-flex',
+                              alignItems: 'center', justifyContent: 'center', fontSize: 28, marginBottom: 10,
+                              boxShadow: '0 0 32px rgba(16, 185, 129, 0.5)'
+                            }}
+                          >
+                            ✓
+                          </motion.div>
+                          <h2 style={{ fontSize: 22, fontWeight: 900, color: '#FFFFFF', margin: 0, letterSpacing: '0.02em' }}>Kunjungan Berhasil Disimpan!</h2>
+                          <p style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.75)', marginTop: 4, marginBottom: 12 }}>Selamat datang di BBPMP Jawa Tengah. Silakan simpan / cetak pass ini.</p>
+                        </div>
+
+                        <BoardingPassCard result={lastResult} />
+
+                        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                          <button onClick={() => window.print()} className="btn btn-ghost" style={{ flex: 1, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 700 }}>
+                            🖨️ Cetak Karcis
+                          </button>
+                          <button onClick={resetCheckin} className="btn btn-gold" style={{ flex: 1, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 800 }}>
+                            ↩ Tamu Berikutnya
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
                   )}
 
-                  {!lastResult && (
-                    <button onClick={handleManualCheckin} disabled={isProcessing} className="btn btn-gold" style={{ width: '100%', padding: '14px', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                        <polyline points="17 21 17 13 7 13 7 21" />
-                        <polyline points="7 3 7 8 15 8" />
-                      </svg>
-                      {isProcessing ? 'Menyimpan...' : 'Simpan Kunjungan'}
-                    </button>
-                  )}
-
-                  {appStatus === 'success' && (
-                    <button onClick={resetCheckin} className="btn btn-ghost" style={{ width: '100%' }}>
-                      ↩ Check-in Tamu Berikutnya
-                    </button>
-                  )}
+                  <button onClick={handleManualCheckin} disabled={isProcessing} className="btn btn-gold" style={{ width: '100%', padding: '14px', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                      <polyline points="17 21 17 13 7 13 7 21" />
+                      <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    {isProcessing ? 'Menyimpan...' : 'Simpan Kunjungan'}
+                  </button>
 
                   <StatusBadge status={appStatus} message={statusMsg} />
                 </>
@@ -2162,7 +2191,7 @@ export default function GuestBookApp() {
                     </div>
                   )}
 
-                  <button onClick={handleGuidedRegister} disabled={isProcessing} className="btn btn-accent" style={{ width: '100%', padding: '14px', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <button onClick={() => handleGuidedRegister()} disabled={isProcessing} className="btn btn-accent" style={{ width: '100%', padding: '14px', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
                       <circle cx="12" cy="12" r="3" />
