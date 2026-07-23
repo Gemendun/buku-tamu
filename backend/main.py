@@ -12,6 +12,7 @@ import sys
 import math
 import gc
 from datetime import datetime
+import base64
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
@@ -139,6 +140,36 @@ def _detect_and_preprocess(img_bgr: np.ndarray) -> Optional[np.ndarray]:
     # Ambil wajah dengan area terbesar (hindari false-positive kecil di background)
     x, y, w, h = max(faces, key=lambda r: r[2] * r[3])
     return _preprocess_face(gray[y:y+h, x:x+w])
+
+def _crop_color_face(img_bgr: np.ndarray) -> Optional[str]:
+    """Mengambil crop foto berwarna HD (512x512) dengan Unsharp Masking & JPEG 95% agar super tajam."""
+    if face_cascade is None or face_cascade.empty():
+        return None
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    faces = face_cascade.detectMultiScale(gray, scaleFactor=1.05, minNeighbors=6, minSize=(60, 60))
+    if len(faces) == 0:
+        resized_full = cv2.resize(img_bgr, (640, 480), interpolation=cv2.INTER_CUBIC)
+        _, buf = cv2.imencode('.jpg', resized_full, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+    
+    x, y, w, h = max(faces, key=lambda r: r[2] * r[3])
+    pad_w = int(w * 0.35)
+    pad_h = int(h * 0.35)
+    y1 = max(0, y - pad_h)
+    y2 = min(img_bgr.shape[0], y + h + pad_h)
+    x1 = max(0, x - pad_w)
+    x2 = min(img_bgr.shape[1], x + w + pad_w)
+    
+    crop_color = img_bgr[y1:y2, x1:x2]
+    # Upscale dengan Inter-Cubic interpolation ke resolusi tinggi 512x512
+    hd_crop = cv2.resize(crop_color, (512, 512), interpolation=cv2.INTER_CUBIC)
+    
+    # Filter Penajam (Unsharp Masking) agar detail wajah tidak pecah/blur
+    gaussian = cv2.GaussianBlur(hd_crop, (0, 0), 2.0)
+    sharpened = cv2.addWeighted(hd_crop, 1.4, gaussian, -0.4, 0)
+    
+    _, buf = cv2.imencode('.jpg', sharpened, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+    return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
 
 def _validate_3d_pose(img_bgr: np.ndarray, target_pose: int) -> bool:
     img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
@@ -375,12 +406,17 @@ async def register_face(
     untuk meningkatkan robustness. Minimal 1 frame dengan wajah terdeteksi.
     """
     collected: List[np.ndarray] = []
+    color_foto_url: str = ""
     for img_file in images:
         contents = await img_file.read()
         nparr    = np.frombuffer(contents, np.uint8)
         img      = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if img is None:
             continue
+        if not color_foto_url:
+            crop_url = _crop_color_face(img)
+            if crop_url:
+                color_foto_url = crop_url
         try:
             face = _detect_and_preprocess(img)
             if face is not None:
@@ -416,6 +452,7 @@ async def register_face(
         "frames": collected,
         "jabatan": jabatan or "",
         "registered_at": datetime.now().isoformat(),
+        "foto_url": color_foto_url,
     }
     save_face_db()
     return {
@@ -436,12 +473,16 @@ async def verify_face(
         if not face_db:
             raise HTTPException(status_code=400, detail="Wajah belum terdaftar. Lakukan registrasi terlebih dahulu.")
 
+        last_b64 = ""
         for img_file in images:
             contents = await img_file.read()
             nparr    = np.frombuffer(contents, np.uint8)
             img      = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
             if img is None:
                 continue
+            if not last_b64:
+                _, buf = cv2.imencode('.jpg', img, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+                last_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
             try:
                 face = _detect_and_preprocess(img)
                 if face is not None:
@@ -495,6 +536,14 @@ async def verify_face(
                 )
             )
 
+        # Auto update jabatan di database profil jika sebelumnya kosong
+        if not best_data.get("jabatan") and instansi_asal:
+            face_db[best_name]["jabatan"] = instansi_asal.strip()
+            best_data["jabatan"] = instansi_asal.strip()
+            save_face_db()
+
+        foto_tamu = last_b64 if last_b64 else (best_data.get("foto_url", "") if isinstance(best_data, dict) else "")
+
         akurasi = min(100.0, best_score * 100)
         entry = {
             "id": len(visit_log) + 1,
@@ -506,6 +555,7 @@ async def verify_face(
             "waktu_masuk": datetime.now().isoformat(),
             "akurasi": f"{akurasi:.1f}%",
             "metode": "biometrik",
+            "foto_url": foto_tamu,
         }
         visit_log.append(entry)
         save_log_db()
@@ -553,9 +603,18 @@ async def checkin_manual(
 
 @app.get("/api/v1/log")
 def get_visit_log(limit: int = 100):
+    logs = list(reversed(visit_log[-limit:]))
+    output_data = []
+    for entry in logs:
+        item = dict(entry)
+        if not item.get("foto_url") and item.get("nama") in face_db:
+            db_data = face_db[item["nama"]]
+            if isinstance(db_data, dict):
+                item["foto_url"] = db_data.get("foto_url", "")
+        output_data.append(item)
     return {
         "status": "ok", 
-        "data": list(reversed(visit_log[-limit:])),
+        "data": output_data,
         "total": len(visit_log)
     }
 
@@ -624,11 +683,21 @@ def get_registered_faces():
     result = []
     for nama, data in face_db.items():
         n_frames = len(data.get("frames", [])) if isinstance(data, dict) else 1
+        foto_url = ""
+        if isinstance(data, dict):
+            foto_url = data.get("foto_url", "")
+            if not foto_url and data.get("frames"):
+                first_frame = data["frames"][0]
+                if isinstance(first_frame, np.ndarray):
+                    img_u8 = (first_frame * 255.0).astype(np.uint8)
+                    _, buf = cv2.imencode('.jpg', img_u8)
+                    foto_url = f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
         result.append({
             "nama": nama,
             "jabatan": data.get("jabatan", "") if isinstance(data, dict) else "",
             "registered_at": data.get("registered_at", "") if isinstance(data, dict) else "",
             "n_frames": n_frames,
+            "foto_url": foto_url,
         })
     return {"status": "ok", "data": result}
 

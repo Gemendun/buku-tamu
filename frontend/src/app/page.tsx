@@ -3,6 +3,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 
 const API_BASE = 'http://localhost:8000/api/v1';
 
@@ -1030,27 +1031,86 @@ function KioskGlassDropdown({ value, onChange, options, disabled }: { value: str
 /* ══════════════════════════════════════════════════════════
    STATUS BADGE
 ══════════════════════════════════════════════════════════ */
-function StatusBadge({ status, message }: { status: AppStatus; message: string }) {
-  const cfg = {
-    idle: { cls: 'status-idle', icon: '💬', bg: 'rgba(0,20,55,0.5)', border: 'var(--border-0)' },
-    processing: { cls: 'status-processing', icon: '⚡', bg: 'rgba(8,47,73,0.6)', border: 'rgba(56,189,248,0.25)' },
-    success: { cls: 'status-success', icon: '✅', bg: 'rgba(10,50,25,0.6)', border: 'rgba(74,222,128,0.25)' },
-    error: { cls: 'status-error', icon: '⚠️', bg: 'rgba(50,10,10,0.6)', border: 'rgba(220,38,38,0.25)' },
-  }[status];
+function StatusBadge({ status, message, onClose }: { status: AppStatus; message: string; onClose?: () => void }) {
+  if (status === 'idle' || !message || message.includes('Sistem siap')) return null;
 
-  if (status === 'idle') return null;
+  const isError = status === 'error';
+  const isProcessing = status === 'processing';
 
   return (
-    <div style={{
-      borderRadius: 10, padding: '12px 16px',
-      background: cfg.bg,
-      border: `1px solid ${cfg.border}`,
-      transition: 'all 0.3s ease',
-    }}>
-      <p className={`font-mono text-sm text-center leading-relaxed ${cfg.cls}`}>
-        <span style={{ marginRight: 8 }}>{cfg.icon}</span>{message}
-      </p>
-    </div>
+    <AnimatePresence>
+      <div style={{
+        position: 'fixed',
+        top: 24,
+        left: 0,
+        right: 0,
+        zIndex: 999999,
+        display: 'flex',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        padding: '0 16px'
+      }}>
+        <motion.div
+          initial={{ opacity: 0, y: -30, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -20, scale: 0.95 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+          style={{
+            pointerEvents: 'auto',
+            maxWidth: 460,
+            width: '100%',
+            padding: '14px 20px',
+            borderRadius: 16,
+            background: isError
+              ? 'linear-gradient(135deg, rgba(153, 27, 27, 0.96) 0%, rgba(69, 10, 10, 0.98) 100%)'
+              : isProcessing
+              ? 'linear-gradient(135deg, rgba(12, 74, 110, 0.96) 0%, rgba(3, 42, 66, 0.98) 100%)'
+              : 'linear-gradient(135deg, rgba(6, 78, 59, 0.96) 0%, rgba(2, 44, 34, 0.98) 100%)',
+            backdropFilter: 'blur(36px) saturate(200%)',
+            WebkitBackdropFilter: 'blur(36px) saturate(200%)',
+            border: isError
+              ? '1.5px solid #F87171'
+              : isProcessing
+              ? '1.5px solid #38BDF8'
+              : '1.5px solid #4ADE80',
+            boxShadow: isError
+              ? '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(239, 68, 68, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)'
+              : isProcessing
+              ? '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)'
+              : '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(74, 222, 128, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14
+          }}
+        >
+          <div style={{
+            width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+            background: isError ? 'rgba(239, 68, 68, 0.3)' : isProcessing ? 'rgba(56, 189, 248, 0.3)' : 'rgba(74, 222, 128, 0.3)',
+            border: isError ? '1px solid rgba(248, 113, 113, 0.5)' : isProcessing ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(74, 222, 128, 0.5)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18
+          }}>
+            {isError ? '⚠️' : isProcessing ? '⚡' : '✅'}
+          </div>
+
+          <div style={{ flex: 1, color: '#F8FAFC', fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.4 }}>
+            {message}
+          </div>
+
+          {onClose && (
+            <button
+              onClick={onClose}
+              style={{
+                background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '50%', width: 26, height: 26, color: '#FFFFFF',
+                cursor: 'pointer', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}
+            >
+              ✕
+            </button>
+          )}
+        </motion.div>
+      </div>
+    </AnimatePresence>
   );
 }
 
@@ -1201,92 +1261,145 @@ function VisitLog() {
   }, [fetchLog]);
 
   return (
-    <div className="panel-strong anim-a5" style={{ padding: 20, marginTop: 0 }}>
+    <div className="panel-glass anim-a5" style={{
+      padding: '24px 28px', marginTop: 0, borderRadius: 24,
+      background: 'linear-gradient(145deg, rgba(13, 22, 42, 0.75) 0%, rgba(6, 12, 26, 0.88) 100%)',
+      backdropFilter: 'blur(32px)', WebkitBackdropFilter: 'blur(32px)',
+      border: '1.5px solid rgba(255, 255, 255, 0.16)',
+      boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2)'
+    }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <div className="section-label" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* Orange Vertical Bar Accent */}
-          <div style={{ width: 4, height: 18, background: '#F59E0B', borderRadius: 2 }} />
-          <span style={{ color: '#F59E0B', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>LOG KUNJUNGAN HARI INI</span>
-          <span style={{ fontSize: 11, background: 'rgba(255, 255, 255, 0.1)', color: '#FFFFFF', padding: '2px 10px', borderRadius: 99, fontWeight: 700, letterSpacing: 0.5, border: '1px solid rgba(255, 255, 255, 0.2)', marginLeft: 'auto' }}>
-            Total Pengunjung: {total}
+          <div style={{
+            width: 5, height: 20,
+            background: 'linear-gradient(180deg, #F59E0B 0%, #D97706 100%)',
+            borderRadius: 3, boxShadow: '0 0 12px rgba(245, 158, 11, 0.8)'
+          }} />
+          <span style={{ color: '#F1F5F9', fontWeight: 800, fontSize: '0.95rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>LOG KUNJUNGAN HARI INI</span>
+          <span style={{
+            fontSize: '0.75rem', background: 'rgba(245, 158, 11, 0.15)', color: '#F59E0B',
+            padding: '3px 12px', borderRadius: 99, fontWeight: 700, letterSpacing: 0.5,
+            border: '1px solid rgba(245, 158, 11, 0.4)', boxShadow: '0 0 10px rgba(245, 158, 11, 0.15)',
+            marginLeft: 8
+          }}>
+            TOTAL: {total} PENGUNJUNG
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-          <span style={{ fontSize: 10, color: 'var(--text-2)', fontFamily: 'monospace' }}>LIVE UPDATE</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(34, 197, 94, 0.1)', padding: '4px 10px', borderRadius: 99, border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite', display: 'inline-block', boxShadow: '0 0 8px #22C55E' }} />
+          <span style={{ fontSize: '0.7rem', color: '#4ADE80', fontWeight: 700, fontFamily: 'monospace', letterSpacing: 0.8 }}>LIVE SYNC</span>
         </div>
       </div>
 
       {entries.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '28px 0', color: 'var(--text-3)', fontSize: 13 }}>
+        <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(255,255,255,0.4)', fontSize: '0.9rem' }}>
           Belum ada kunjungan tercatat hari ini.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 320, overflowY: 'auto', paddingRight: 4 }}>
-          {entries.map(e => (
-            <div key={e.id} className="log-row" style={{
-              position: 'relative',
-              overflow: 'hidden',
-              flexShrink: 0
-            }}>
-              {/* Aksen Pita Vertikal Premium */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 380, overflowY: 'auto', paddingRight: 6 }} className="custom-scroll">
+          {entries.map((e, idx) => {
+            const isBio = e.metode !== 'manual' && e.akurasi !== 'Manual';
 
-
-              {/* Avatar Eksklusif */}
-              <div style={{
-                width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                background: 'linear-gradient(135deg, rgba(15,23,42,0.8), rgba(15,23,42,0.4))',
-                border: '1px solid rgba(255,255,255,0.08)',
-                boxShadow: 'inset 0 0 12px rgba(255,255,255,0.05), 0 4px 12px rgba(0,0,0,0.3)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-              }}>
-                {e.metode === 'manual' ? '📝' : '👤'}
-              </div>
-
-              {/* Area Data & Metadata */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <p style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-0)', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {e.nama}
-                  </p>
-                  <span style={{
-                    fontSize: 10, flexShrink: 0, padding: '4px 10px', borderRadius: 99,
-                    fontFamily: 'monospace', fontWeight: 700, letterSpacing: '0.05em',
-                    background: (e.metode === 'manual' || e.akurasi === 'Manual') ? 'rgba(255, 255, 255, 0.05)' : 'rgba(16, 185, 129, 0.15)',
-                    color: (e.metode === 'manual' || e.akurasi === 'Manual') ? 'var(--text-2)' : '#4ADE80',
-                    border: (e.metode === 'manual' || e.akurasi === 'Manual') ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(16, 185, 129, 0.3)',
-                    boxShadow: (e.metode === 'manual' || e.akurasi === 'Manual') ? 'none' : '0 0 10px rgba(16,185,129,0.1)'
-                  }}>
-                    {(e.metode === 'manual' || e.akurasi === 'Manual') ? 'PENGUNJUNG' : 'MEMBER'}
-                  </span>
+            return (
+              <motion.div
+                key={e.id ? `${e.id}-${e.waktu_masuk || idx}` : idx}
+                whileHover={{ y: -2, backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.22)' }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  padding: '12px 18px',
+                  borderRadius: 14,
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)',
+                  backdropFilter: 'blur(32px)',
+                  WebkitBackdropFilter: 'blur(32px)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                  flexShrink: 0
+                }}
+              >
+                {/* Crystal Hologram Icon Box */}
+                <div style={{
+                  width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                  background: isBio
+                    ? 'linear-gradient(135deg, rgba(14, 165, 233, 0.2) 0%, rgba(2, 132, 199, 0.08) 100%)'
+                    : 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.08) 100%)',
+                  border: isBio ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid rgba(245, 158, 11, 0.4)',
+                  boxShadow: isBio
+                    ? '0 0 12px rgba(56, 189, 248, 0.2)'
+                    : '0 0 12px rgba(245, 158, 11, 0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  {isBio ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                      <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  )}
                 </div>
 
-                {/* Deskripsi Keperluan (Font Biru Dihapus -> Gold Premium) */}
-                <p style={{ fontSize: 12, color: 'var(--gold-300)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {e.keperluan || 'Kunjungan Umum'}
-                </p>
-
-                {/* Baris Meta (Instansi & Waktu) */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 8 }}>
-                  {e.instansi_asal && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 12, opacity: 0.6 }}>🏢</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
-                        {e.instansi_asal}
-                      </span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 12, opacity: 0.6 }}>🕒</span>
-                    <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-3)', fontWeight: 600 }}>
-                      {fmt(e.waktu_masuk)}
+                {/* Area Data & Metadata */}
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#F8FAFC', letterSpacing: '0.01em' }}>
+                      {e.nama}
                     </span>
+                    {(e.instansi_asal || e.jabatan) && (
+                      <span style={{
+                        fontSize: '0.72rem', color: '#38BDF8', fontWeight: 600,
+                        background: 'rgba(56, 189, 248, 0.1)', padding: '2px 8px', borderRadius: 6,
+                        border: '1px solid rgba(56, 189, 248, 0.2)'
+                      }}>
+                        🏢 {e.instansi_asal || e.jabatan}
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', flexWrap: 'wrap' }}>
+                    <span style={{ color: '#F59E0B', fontWeight: 500 }}>
+                      Keperluan: {e.keperluan || 'Kunjungan LPMP'}
+                    </span>
+                    {e.tujuan_divisi && (
+                      <span style={{ color: 'rgba(255, 255, 255, 0.45)', fontWeight: 400 }}>
+                        • {e.tujuan_divisi}
+                      </span>
+                    )}
                   </div>
                 </div>
-              </div>
-            </div>
-          ))}
+
+                {/* Status Badge & Timestamp Align Right */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                  <span style={{
+                    fontSize: '0.68rem', padding: '3px 10px', borderRadius: 20,
+                    fontWeight: 700, letterSpacing: 0.5,
+                    background: isBio ? 'rgba(56, 189, 248, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                    color: isBio ? '#38BDF8' : '#F59E0B',
+                    border: isBio ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
+                    display: 'flex', alignItems: 'center', gap: 5
+                  }}>
+                    <span style={{
+                      width: 5, height: 5, borderRadius: '50%',
+                      background: isBio ? '#38BDF8' : '#F59E0B',
+                      boxShadow: isBio ? '0 0 6px #38BDF8' : '0 0 6px #F59E0B'
+                    }} />
+                    {isBio ? 'BIOMETRIC' : 'MANUAL'}
+                  </span>
+
+                  <span style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span>🕒</span> {fmt(e.waktu_masuk)}
+                  </span>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -1312,14 +1425,27 @@ function BoardingPassCard({ result }: { result: any }) {
 
         {/* Content Area */}
         <div style={{ padding: '24px 20px', display: 'flex', gap: 20, alignItems: 'center', position: 'relative', zIndex: 2 }}>
-          {isBio && (
+          {result.foto_url ? (
+            <img
+              src={result.foto_url}
+              alt={result.nama}
+              style={{
+                width: 76, height: 76, borderRadius: '50%', objectFit: 'cover',
+                border: '2.5px solid var(--gold-400)', flexShrink: 0,
+                boxShadow: '0 0 20px rgba(245,158,11,0.35)'
+              }}
+            />
+          ) : (
             <div style={{
               width: 76, height: 76, borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(37,99,235,0.1), rgba(245,158,11,0.15))',
+              background: 'linear-gradient(135deg, rgba(37,99,235,0.2), rgba(245,158,11,0.2))',
               border: '2px dashed var(--gold-400)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 34, flexShrink: 0, boxShadow: 'inset 0 0 20px rgba(245,158,11,0.2)'
-            }}>👤</div>
+              fontSize: 32, fontWeight: 900, color: 'var(--gold-300)', flexShrink: 0,
+              boxShadow: 'inset 0 0 20px rgba(245,158,11,0.2)'
+            }}>
+              {result.nama ? result.nama.charAt(0).toUpperCase() : '👤'}
+            </div>
           )}
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: 10, color: 'var(--gold-300)', textTransform: 'uppercase', fontWeight: 800, marginBottom: 4, letterSpacing: 1.5 }}>Nama Pengunjung</p>
@@ -1332,11 +1458,11 @@ function BoardingPassCard({ result }: { result: any }) {
 
         {/* Info Tambahan Area */}
         <div style={{ padding: '0 20px 20px', display: 'flex', gap: 16, position: 'relative', zIndex: 2 }}>
-          <div style={{ flex: 1, background: 'rgba(0,0,0,0.2)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ flex: 1, background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
             <p style={{ fontSize: 9, color: 'var(--text-2)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: 1, marginBottom: 4 }}>Tujuan / Divisi</p>
             <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-200)', lineHeight: 1.3 }}>{result.tujuan_divisi || '-'}</p>
           </div>
-          <div style={{ flex: 1, background: 'rgba(0,0,0,0.2)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ flex: 1, background: 'rgba(0,0,0,0.25)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
             <p style={{ fontSize: 9, color: 'var(--text-2)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: 1, marginBottom: 4 }}>Keperluan Kunjungan</p>
             <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-0)', lineHeight: 1.3 }}>{result.keperluan || '-'}</p>
           </div>
@@ -1344,7 +1470,7 @@ function BoardingPassCard({ result }: { result: any }) {
 
         {/* Validation Info Area */}
         <div style={{
-          borderTop: '1px solid rgba(255,255,255,0.05)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)', position: 'relative', zIndex: 2
+          borderTop: '1px solid rgba(255,255,255,0.08)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.25)', position: 'relative', zIndex: 2
         }}>
           <div>
             <p style={{ fontSize: 9, color: 'var(--text-2)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: 1 }}>Waktu Check-in</p>
@@ -1361,15 +1487,6 @@ function BoardingPassCard({ result }: { result: any }) {
         {/* Futuristic Barcode / Decorative Strip */}
         <div style={{ height: 32, background: 'repeating-linear-gradient(90deg, var(--gold-600), var(--gold-600) 2px, transparent 2px, transparent 6px, var(--gold-500) 6px, var(--gold-500) 7px, transparent 7px, transparent 12px)', margin: '0 20px 20px', opacity: 0.25, borderRadius: 4, position: 'relative', zIndex: 2 }} />
       </div>
-
-      {/* Tombol Cetak dengan bentuk Pill */}
-      <button
-        onClick={() => window.print()}
-        className="btn btn-gold"
-        style={{ width: '100%', marginBottom: 16 }}
-      >
-        🖨️ Cetak VIP Pass
-      </button>
     </>
   );
 }
@@ -1732,13 +1849,13 @@ export default function GuestBookApp() {
 
   const handleConsentYes = () => {
     setShowConsentPrompt(false);
+    const finalJabatanInstansi = instansiInput.trim() || jabatanManual.trim();
     setNamaReg(namaManual);
-    setJabatanReg(jabatanManual);
+    setJabatanReg(finalJabatanInstansi);
     setActiveTab('register');
 
-    // Langsung mulai rekam wajah
-    handleGuidedRegister(namaManual, jabatanManual, () => {
-      // Setelah wajah tersimpan, kembalikan tab dan simpan kunjungan
+    // Langsung mulai rekam wajah dengan data nama & instansi/jabatan
+    handleGuidedRegister(namaManual, finalJabatanInstansi, () => {
       setActiveTab('manual');
       executeManualSave();
     });
@@ -1981,52 +2098,7 @@ export default function GuestBookApp() {
                     </div>
                   </div>
 
-                  {appStatus === 'success' && lastResult && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      style={{
-                        position: 'fixed', inset: 0, zIndex: 99999,
-                        background: 'rgba(2, 6, 23, 0.88)',
-                        backdropFilter: 'blur(28px)',
-                        WebkitBackdropFilter: 'blur(28px)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '24px'
-                      }}
-                    >
-                      <div style={{ maxWidth: 500, width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                        <div style={{ textAlign: 'center' }}>
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                            style={{
-                              width: 60, height: 60, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)',
-                              border: '2px solid #10B981', color: '#10B981', display: 'inline-flex',
-                              alignItems: 'center', justifyContent: 'center', fontSize: 28, marginBottom: 10,
-                              boxShadow: '0 0 32px rgba(16, 185, 129, 0.5)'
-                            }}
-                          >
-                            ✓
-                          </motion.div>
-                          <h2 style={{ fontSize: 22, fontWeight: 900, color: '#FFFFFF', margin: 0, letterSpacing: '0.02em' }}>Kunjungan Berhasil Disimpan!</h2>
-                          <p style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.75)', marginTop: 4, marginBottom: 12 }}>Selamat datang di BBPMP Jawa Tengah. Silakan simpan / cetak pass ini.</p>
-                        </div>
 
-                        <BoardingPassCard result={lastResult} />
-
-                        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-                          <button onClick={() => window.print()} className="btn btn-ghost" style={{ flex: 1, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 700 }}>
-                            🖨️ Cetak Karcis
-                          </button>
-                          <button onClick={resetCheckin} className="btn btn-gold" style={{ flex: 1, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 800 }}>
-                            ↩ Tamu Berikutnya
-                          </button>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
 
                   <button onClick={handleManualCheckin} disabled={isProcessing} className="btn btn-gold" style={{ width: '100%', padding: '14px', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2037,7 +2109,7 @@ export default function GuestBookApp() {
                     {isProcessing ? 'Menyimpan...' : 'Simpan Kunjungan'}
                   </button>
 
-                  <StatusBadge status={appStatus} message={statusMsg} />
+                  <StatusBadge status={appStatus} message={statusMsg} onClose={() => setAppStatus('idle')} />
                 </>
               )}
 
@@ -2099,11 +2171,7 @@ export default function GuestBookApp() {
                     </div>
                   </div>
 
-                  {appStatus === 'success' && lastResult && (
-                    <div style={{ marginTop: 12 }}>
-                      <BoardingPassCard result={lastResult} />
-                    </div>
-                  )}
+
 
                   {!lastResult && (
                     <button
@@ -2129,7 +2197,7 @@ export default function GuestBookApp() {
                     </button>
                   )}
 
-                  <StatusBadge status={appStatus} message={statusMsg} />
+                  <StatusBadge status={appStatus} message={statusMsg} onClose={() => setAppStatus('idle')} />
                 </>
               )}
 
@@ -2200,7 +2268,7 @@ export default function GuestBookApp() {
                     {isProcessing ? `Memandu pose ${poseStep + 1}/${POSES.length}...` : 'Mulai Rekam Wajah'}
                   </button>
 
-                  <StatusBadge status={appStatus} message={statusMsg} />
+                  <StatusBadge status={appStatus} message={statusMsg} onClose={() => setAppStatus('idle')} />
                 </>
               )}
             </div>
@@ -2213,22 +2281,160 @@ export default function GuestBookApp() {
         </div>
 
         {/* Footer */}
-        <div style={{ marginTop: 16, textAlign: 'center' }}>
-          <div className="gov-divider" style={{ marginBottom: 12 }} />
-          <p style={{ fontSize: 11, color: 'var(--text-3)' }}>
+        <div style={{ marginTop: 16, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          <div className="gov-divider" style={{ marginBottom: 10, width: '100%' }} />
+          <p style={{ fontSize: 11, color: 'var(--text-3)', margin: 0 }}>
             © {new Date().getFullYear()} LPMP Provinsi Jawa Tengah — Sistem Buku Tamu Digital Biometrik v2.1
           </p>
-          <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-3)', margin: 0 }}>
             Kementerian Pendidikan, Kebudayaan, Riset &amp; Teknologi Republik Indonesia
           </p>
+          <div style={{ marginTop: 6 }}>
+            <Link
+              href="/admin"
+              style={{
+                fontSize: 11,
+                color: 'rgba(255, 255, 255, 0.35)',
+                textDecoration: 'none',
+                transition: 'all 0.2s ease',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = 'rgba(245, 158, 11, 0.85)')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255, 255, 255, 0.35)')}
+            >
+              <span>🔐</span>
+              <span>Akses Dashboard Admin</span>
+            </Link>
+          </div>
         </div>
       </div>
 
+      {/* ══ GLOBAL EXECUTIVE GLASS SUCCESS MODAL ══ */}
+      <AnimatePresence>
+        {appStatus === 'success' && lastResult && (
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 99999,
+            background: 'rgba(2, 6, 23, 0.85)',
+            backdropFilter: 'blur(32px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(32px) saturate(180%)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '16px'
+          }}>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.88, y: 24 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92, y: 12 }}
+              transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+              style={{
+                maxWidth: 520, width: '100%', maxHeight: '92vh', overflowY: 'auto',
+                background: 'linear-gradient(145deg, rgba(15, 25, 55, 0.82) 0%, rgba(10, 18, 38, 0.92) 100%)',
+                backdropFilter: 'blur(36px) saturate(200%)',
+                WebkitBackdropFilter: 'blur(36px) saturate(200%)',
+                borderRadius: 28,
+                border: '1.5px solid rgba(255, 255, 255, 0.25)',
+                boxShadow: '0 30px 90px rgba(0, 0, 0, 0.9), 0 0 50px rgba(56, 189, 248, 0.35), inset 0 1.5px 2px rgba(255, 255, 255, 0.4)',
+                padding: '28px 24px',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 16
+              }}
+            >
+              {/* Specular Highlight Arc Effect */}
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0, height: 120,
+                background: 'radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 70%)',
+                pointerEvents: 'none'
+              }} />
+
+              {/* Top Accent Strip */}
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0, height: 4,
+                background: 'linear-gradient(90deg, #10B981, #38BDF8, #F59E0B)',
+                boxShadow: '0 0 16px rgba(56, 189, 248, 0.8)'
+              }} />
+
+              {/* Top Close Icon Button */}
+              <button
+                onClick={resetCheckin}
+                style={{
+                  position: 'absolute', top: 18, right: 18,
+                  width: 34, height: 34, borderRadius: '50%',
+                  background: 'rgba(255, 255, 255, 0.12)',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  color: '#FFFFFF', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 14, fontWeight: 700, zIndex: 10,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                ✕
+              </button>
+
+              <div style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                  style={{
+                    width: 58, height: 58, borderRadius: '50%',
+                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(16, 185, 129, 0.1))',
+                    border: '2.5px solid #10B981', color: '#10B981',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 28, fontWeight: 800, marginBottom: 10,
+                    boxShadow: '0 0 32px rgba(16, 185, 129, 0.5), inset 0 0 12px rgba(16, 185, 129, 0.3)'
+                  }}
+                >
+                  ✓
+                </motion.div>
+                <h2 style={{ fontSize: 23, fontWeight: 900, color: '#FFFFFF', margin: 0, letterSpacing: '0.02em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
+                  Check-in Berhasil!
+                </h2>
+                <p style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.8)', marginTop: 4, margin: 0, lineHeight: 1.4 }}>
+                  Selamat datang di BBPMP Jawa Tengah. Silakan simpan / cetak pass ini.
+                </p>
+              </div>
+
+              {/* Visitor Pass Component */}
+              <div style={{ position: 'relative', zIndex: 2 }}>
+                <BoardingPassCard result={lastResult} />
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', gap: 12, position: 'relative', zIndex: 2, marginTop: 4 }}>
+                <button
+                  onClick={() => window.print()}
+                  className="btn btn-gold"
+                  style={{ flex: 1, padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 800, boxShadow: '0 8px 24px rgba(245, 158, 11, 0.4)' }}
+                >
+                  🖨️ Cetak VIP Pass
+                </button>
+                <button
+                  onClick={resetCheckin}
+                  className="btn btn-accent"
+                  style={{
+                    flex: 1, padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    fontSize: 13, fontWeight: 800
+                  }}
+                >
+                  ↩ Tamu Berikutnya
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Utility Styles */}
-      <style>{`
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .sm\\:block { display: block !important; }
         @media (max-width: 768px) { .sm\\:block { display: none !important; } }
-      `}</style>
+      `
+      }} />
     </main>
   );
 }
