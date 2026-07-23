@@ -10,6 +10,7 @@ interface FaceData {
   nama: string;
   jabatan: string;
   registered_at: string;
+  edited_at?: string;
   n_frames: number;
   foto_url?: string;
 }
@@ -22,6 +23,7 @@ interface VisitLogData {
   instansi_asal: string;
   tujuan_divisi: string;
   waktu_masuk: string;
+  edited_at?: string;
   akurasi: string;
   metode: string;
   foto_url?: string;
@@ -38,9 +40,38 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const resolvePhotoUrl = (url?: string) => {
+    if (!url) return '';
+    if (url.startsWith('/uploads')) return `http://localhost:8000${url}`;
+    return url;
+  };
+
   const [filterMetode, setFilterMetode] = useState<'all' | 'biometrik' | 'manual'>('all');
   const [filterDateRange, setFilterDateRange] = useState<'all' | 'today' | '7days' | 'month'>('all');
   const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const filterRef = React.useRef<HTMLDivElement>(null);
+
+  const [filterFaceSample, setFilterFaceSample] = useState<'all' | 'single' | 'multi'>('all');
+  const [filterFaceDateRange, setFilterFaceDateRange] = useState<'all' | 'today' | '7days' | 'month'>('all');
+  const [showFaceFilterMenu, setShowFaceFilterMenu] = useState(false);
+  const faceFilterRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setShowFilterMenu(false);
+      }
+      if (faceFilterRef.current && !faceFilterRef.current.contains(event.target as Node)) {
+        setShowFaceFilterMenu(false);
+      }
+    };
+    if (showFilterMenu || showFaceFilterMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showFilterMenu, showFaceFilterMenu]);
 
   const [activeTab, setActiveTab] = useState<'faces' | 'visits'>('faces');
   const [searchQuery, setSearchQuery] = useState('');
@@ -158,6 +189,13 @@ export default function AdminDashboard() {
     }
   };
 
+  const [editVisitTarget, setEditVisitTarget] = useState<VisitLogData | null>(null);
+  const [editVisitNama, setEditVisitNama] = useState('');
+  const [editVisitKeperluan, setEditVisitKeperluan] = useState('');
+  const [editVisitInstansi, setEditVisitInstansi] = useState('');
+  const [editVisitDivisi, setEditVisitDivisi] = useState('');
+  const [isSavingVisit, setIsSavingVisit] = useState(false);
+
   const openEditModal = (f: FaceData) => {
     setEditTarget(f.nama);
     setEditNama(f.nama);
@@ -178,6 +216,34 @@ export default function AdminDashboard() {
       alert(e.response?.data?.detail || e.message || 'Gagal menyimpan perubahan');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const openEditVisitModal = (v: VisitLogData) => {
+    setEditVisitTarget(v);
+    setEditVisitNama(v.nama);
+    setEditVisitKeperluan(v.keperluan || '');
+    setEditVisitInstansi(v.instansi_asal || v.jabatan || '');
+    setEditVisitDivisi(v.tujuan_divisi || '');
+  };
+
+  const handleEditVisitSave = async () => {
+    if (!editVisitTarget) return;
+    setIsSavingVisit(true);
+    try {
+      const fd = new FormData();
+      fd.append('nama', editVisitNama);
+      fd.append('keperluan', editVisitKeperluan);
+      fd.append('instansi_asal', editVisitInstansi);
+      fd.append('tujuan_divisi', editVisitDivisi);
+
+      await axios.patch(`${API_BASE}/log/${editVisitTarget.id}`, fd);
+      setEditVisitTarget(null);
+      fetchVisits();
+    } catch (e: any) {
+      alert('Gagal memperbarui data kunjungan: ' + (e.response?.data?.detail || e.message));
+    } finally {
+      setIsSavingVisit(false);
     }
   };
 
@@ -214,10 +280,34 @@ export default function AdminDashboard() {
     document.body.removeChild(link);
   };
 
-  const filteredFaces = faces.filter(face =>
-    face.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (face.jabatan && face.jabatan.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filteredFaces = faces.filter(face => {
+    const matchesSearch = face.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (face.jabatan && face.jabatan.toLowerCase().includes(searchQuery.toLowerCase()));
+    if (!matchesSearch) return false;
+
+    // Filter Frame Sample
+    if (filterFaceSample === 'single' && face.n_frames !== 1) return false;
+    if (filterFaceSample === 'multi' && face.n_frames <= 1) return false;
+
+    // Filter Tanggal Daftar
+    if (filterFaceDateRange !== 'all' && face.registered_at) {
+      const regTime = new Date(face.registered_at).getTime();
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+      if (filterFaceDateRange === 'today') {
+        if (regTime < todayStart) return false;
+      } else if (filterFaceDateRange === '7days') {
+        const sevenDaysAgo = todayStart - (7 * 24 * 60 * 60 * 1000);
+        if (regTime < sevenDaysAgo) return false;
+      } else if (filterFaceDateRange === 'month') {
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        if (regTime < monthStart) return false;
+      }
+    }
+
+    return true;
+  });
 
   const filteredVisits = visits.filter(v => {
     // Filter Metode
@@ -263,43 +353,33 @@ export default function AdminDashboard() {
     return (
       <main className={styles.authMain}>
         <motion.div initial={{ opacity: 0, scale: 0.9, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 25 }} className={`panel-glass ${styles.authPanel}`}>
-          <div style={{ marginBottom: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-0)', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: '1.6rem' }}>🔐</span> Akses Admin
+          <div className={styles.authHeader}>
+            <h1 className={styles.authTitle}>
+              <span className={styles.authIcon}>🔐</span> Akses Admin
             </h1>
-            <p style={{ fontSize: '0.95rem', color: 'var(--text-2)', margin: 0 }}>Masukkan PIN 6 digit</p>
+            <p className={styles.authSubtitle}>Masukkan PIN 6 digit</p>
           </div>
 
-          <div style={{ display: 'flex', gap: 12, marginBottom: 40, height: 20, alignItems: 'center', animation: pinError ? 'shake 0.4s ease-in-out' : 'none' }}>
+          <div className={`${styles.pinDotsContainer} ${pinError ? styles.pinDotsContainerShake : ''}`}>
             {[...Array(6)].map((_, i) => (
-              <div key={i} style={{
-                width: 14, height: 14, borderRadius: '50%',
-                border: `2px solid ${pinError ? 'var(--error)' : pin.length > i ? '#f59e0b' : 'rgba(255,255,255,0.15)'}`,
-                backgroundColor: pinError ? 'var(--error)' : pin.length > i ? '#f59e0b' : 'transparent',
-                transition: 'all 0.2s ease',
-                boxShadow: pin.length > i && !pinError ? '0 0 10px rgba(245, 158, 11, 0.5)' : 'none'
-              }} />
+              <div key={i} className={`${styles.pinDot} ${pinError ? styles.pinDotError : pin.length > i ? styles.pinDotFilled : ''}`} />
             ))}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, width: '100%', maxWidth: 280 }}>
+          <div className={styles.pinPadGrid}>
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
               <motion.button
                 key={num}
                 onClick={() => handleNumClick(num)}
                 whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
                 whileTap={{ scale: 0.95 }}
-                style={{
-                  height: 70, borderRadius: 16, fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-0)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255,255,255,0.05)',
-                  cursor: 'pointer', transition: 'background 0.1s'
-                }}
+                className={styles.pinBtn}
               >
                 {num}
               </motion.button>
             ))}
 
-            <div style={{ height: 70, borderRadius: 16, backgroundColor: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.2)', cursor: 'pointer' }} onClick={() => setPin('')}>
+            <div className={styles.pinClearBtn} onClick={() => setPin('')}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
             </div>
 
@@ -307,11 +387,7 @@ export default function AdminDashboard() {
               onClick={() => handleNumClick('0')}
               whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
               whileTap={{ scale: 0.95 }}
-              style={{
-                height: 70, borderRadius: 16, fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-0)',
-                backgroundColor: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255,255,255,0.05)',
-                cursor: 'pointer', transition: 'background 0.1s'
-              }}
+              className={styles.pinBtn}
             >
               0
             </motion.button>
@@ -320,11 +396,7 @@ export default function AdminDashboard() {
               onClick={handleBackspace}
               whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
               whileTap={{ scale: 0.95 }}
-              style={{
-                height: 70, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                backgroundColor: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255,255,255,0.05)',
-                cursor: 'pointer', transition: 'background 0.1s', color: 'var(--text-1)'
-              }}
+              className={styles.pinBackspaceBtn}
             >
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
@@ -334,16 +406,7 @@ export default function AdminDashboard() {
             </motion.button>
           </div>
 
-          <p style={{ marginTop: 24, fontSize: '0.85rem', color: 'var(--text-3)' }}>Ketuk angka PIN kamu</p>
-
-          <style dangerouslySetInnerHTML={{
-            __html: `
-            @keyframes shake {
-              0%, 100% { transform: translateX(0); }
-              20%, 60% { transform: translateX(-8px); }
-              40%, 80% { transform: translateX(8px); }
-            }
-          `}} />
+          <p className={styles.authHint}>Ketuk angka PIN kamu</p>
         </motion.div>
       </main>
     );
@@ -355,31 +418,22 @@ export default function AdminDashboard() {
 
         <div className={styles.headerContainer}>
           <div>
-            <h1 className={styles.headerTitle} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ color: '#38BDF8', fontWeight: 900 }}>ADMIN</span>
-              <span style={{ color: '#F59E0B', fontWeight: 900 }}>DASHBOARD</span>
+            <h1 className={styles.headerTitle}>
+              <span>ADMIN DASHBOARD</span>
+              <span style={{ fontSize: '0.72rem', padding: '3px 10px', borderRadius: '20px', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#34D399', fontWeight: 700, textTransform: 'none', letterSpacing: '0.5px' }}>
+                🟢 DATABASE ACTIVE
+              </span>
             </h1>
             <p className={styles.headerSubtitle}>
-              Manajemen Database Biometrik LPMP
+              🏛️ BBPMP PROVINSI JAWA TENGAH — SISTEM KUNJUNGAN & BIOMETRIK
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div className={styles.headerActionGroup}>
             <motion.button
               whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(245, 158, 11, 0.4)' }}
               whileTap={{ scale: 0.96 }}
               onClick={exportToCSV}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
-                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-                background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(20, 35, 65, 0.85) 100%)',
-                border: '1px solid rgba(245, 158, 11, 0.75)',
-                borderTop: '1px solid rgba(254, 240, 138, 0.95)',
-                color: '#FDE68A',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                boxShadow: '0 6px 20px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
+              className={styles.btnCsv}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               <span>Unduh CSV</span>
@@ -390,21 +444,9 @@ export default function AdminDashboard() {
               whileTap={{ scale: 0.96 }}
               onClick={handleRefresh}
               disabled={loading}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
-                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
-                background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, rgba(20, 35, 65, 0.85) 100%)',
-                border: '1px solid rgba(56, 189, 248, 0.75)',
-                borderTop: '1px solid rgba(224, 242, 254, 0.95)',
-                color: '#BAE6FD',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                boxShadow: '0 6px 20px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                opacity: loading ? 0.6 : 1
-              }}
+              className={`${styles.btnRefresh} ${loading ? styles.btnRefreshDisabled : ''}`}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={loading ? styles.spinAnimation : ''}>
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-9.21l5.67-5.67" />
               </svg>
               <span>Refresh</span>
@@ -414,18 +456,7 @@ export default function AdminDashboard() {
               whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(239, 68, 68, 0.4)' }}
               whileTap={{ scale: 0.96 }}
               onClick={() => { setIsAuthenticated(false); setPin(''); setPinError(false); }}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px',
-                borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, rgba(35, 20, 35, 0.85) 100%)',
-                border: '1px solid rgba(239, 68, 68, 0.75)',
-                borderTop: '1px solid rgba(254, 202, 202, 0.95)',
-                color: '#FCA5A5',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                boxShadow: '0 6px 20px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255,255,255,0.3)',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
+              className={styles.btnLock}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F87171" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -435,64 +466,189 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', flexWrap: 'wrap' }}>
+        <div className={styles.statsGrid}>
           <motion.div whileHover={{ scale: 1.02 }} className={`panel-glass ${styles.statCard}`}>
-            <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {activeTab === 'faces' ? (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-              ) : (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-              )}
+            <div className={styles.statIcon} style={{ color: '#F59E0B' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-2)' }}>
-                {activeTab === 'faces' ? 'Total Wajah Terdaftar' : 'Total Kunjungan'}
-              </p>
-              <h2 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 700, color: '#f59e0b' }}>
-                {activeTab === 'faces' ? faces.length : visits.length} <span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-3)' }}>{activeTab === 'faces' ? 'Profil' : 'Kunjungan'}</span>
+              <p className={styles.statLabel}>Total Terdaftar</p>
+              <h2 className={styles.statValue}>
+                {faces.length} <span className={styles.statUnit}>Profil</span>
               </h2>
             </div>
           </motion.div>
 
-          <div className={`panel-glass ${styles.searchBar}`} style={{ position: 'relative', zIndex: 50, overflow: 'visible' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#f59e0b', flexShrink: 0 }}><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input
-              type="text"
-              placeholder={activeTab === 'faces' ? "Cari Wajah berdasarkan Nama / Jabatan..." : "Cari berdasarkan Nama, Jabatan/Instansi, Keperluan, Tanggal..."}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ width: '100%', height: '100%', background: 'transparent', border: 'none', color: 'var(--text-0)', fontSize: '0.95rem', outline: 'none' }}
-            />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', padding: 4, flexShrink: 0 }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              </button>
+          <motion.div whileHover={{ scale: 1.02 }} className={`panel-glass ${styles.statCard}`}>
+            <div className={styles.statIcon} style={{ color: '#38BDF8' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+            <div>
+              <p className={styles.statLabel}>Kunjungan Hari Ini</p>
+              <h2 className={styles.statValue}>
+                {visits.filter(v => v.waktu_masuk && v.waktu_masuk.startsWith(new Date().toISOString().split('T')[0])).length} <span className={styles.statUnit}>Tamu</span>
+              </h2>
+            </div>
+          </motion.div>
+        </div>
+
+        <div className={styles.toolbarRow}>
+          <div className={styles.tabNavWrapper}>
+            <motion.button
+              whileHover={{ scale: activeTab === 'faces' ? 1 : 1.02, backgroundColor: activeTab === 'faces' ? undefined : 'rgba(255,255,255,0.06)' }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveTab('faces')}
+              className={`${styles.tabBtn} ${activeTab === 'faces' ? styles.tabBtnActiveFaces : ''}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={activeTab === 'faces' ? '#38BDF8' : 'currentColor'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <span>Data Wajah (Biometrik)</span>
+            </motion.button>
+
+            <div className={styles.tabDivider} />
+
+            <motion.button
+              whileHover={{ scale: activeTab === 'visits' ? 1 : 1.02, backgroundColor: activeTab === 'visits' ? undefined : 'rgba(255,255,255,0.06)' }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveTab('visits')}
+              className={`${styles.tabBtn} ${activeTab === 'visits' ? styles.tabBtnActiveVisits : ''}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={activeTab === 'visits' ? '#FBBF24' : 'currentColor'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              <span>Riwayat Kunjungan</span>
+            </motion.button>
+          </div>
+
+          <div className={styles.searchAndFilterWrapper}>
+            <div className={`panel-glass ${styles.searchBar}`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={styles.searchIcon}><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input
+                type="text"
+                placeholder={activeTab === 'faces' ? "Cari nama / jabatan..." : "Cari nama, instansi, keperluan..."}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery('')} className={styles.clearSearchBtn}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              )}
+            </div>
+
+            {activeTab === 'faces' && (
+              <div className={styles.filterWrapper} ref={faceFilterRef}>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setShowFaceFilterMenu(!showFaceFilterMenu)}
+                  className={`${styles.filterTriggerBtn} ${(filterFaceSample !== 'all' || filterFaceDateRange !== 'all') ? styles.filterTriggerBtnActive : ''}`}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                  </svg>
+                  <span>Filter</span>
+                  {(filterFaceSample !== 'all' || filterFaceDateRange !== 'all') && (
+                    <span className={styles.filterDotIndicator} />
+                  )}
+                </motion.button>
+
+                {/* Filter Popover Glass Menu for Faces */}
+                {showFaceFilterMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className={styles.filterPopover}
+                  >
+                    <div className={styles.filterHeader}>
+                      <span className={styles.filterTitle}>
+                        <span className={styles.filterIcon}>⚙️</span> Filter Data Wajah
+                      </span>
+                      {(filterFaceSample !== 'all' || filterFaceDateRange !== 'all') && (
+                        <motion.button
+                          whileHover={{ scale: 1.08 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setFilterFaceSample('all'); setFilterFaceDateRange('all'); }}
+                          className={styles.filterResetBtn}
+                        >
+                          🔄 Reset
+                        </motion.button>
+                      )}
+                    </div>
+
+                    {/* Filter Frame Sample */}
+                    <div>
+                      <label className={styles.filterLabel}>
+                        Sample Frame
+                      </label>
+                      <div className={styles.filterMethodGrid}>
+                        {[
+                          { id: 'all', label: 'Semua' },
+                          { id: 'single', label: '1 Frame' },
+                          { id: 'multi', label: 'Multi Frame' }
+                        ].map(s => {
+                          const isActive = filterFaceSample === s.id;
+                          return (
+                            <motion.button
+                              key={s.id}
+                              whileHover={{ scale: 1.04 }}
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => setFilterFaceSample(s.id as any)}
+                              className={`${styles.filterOptionBtn} ${isActive ? styles.filterOptionBtnActive : ''}`}
+                            >
+                              {s.label}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Filter Tanggal Daftar */}
+                    <div>
+                      <label className={styles.filterLabel}>
+                        Tanggal Pendaftaran
+                      </label>
+                      <div className={styles.filterDateList}>
+                        {[
+                          { id: 'all', label: '🌐 Semua Waktu' },
+                          { id: 'today', label: '📅 Hari Ini' },
+                          { id: '7days', label: '🗓️ 7 Hari Terakhir' },
+                          { id: 'month', label: '📆 Bulan Ini' }
+                        ].map(d => {
+                          const isActive = filterFaceDateRange === d.id;
+                          return (
+                            <motion.button
+                              key={d.id}
+                              whileHover={{ scale: 1.02, x: 4 }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={() => setFilterFaceDateRange(d.id as any)}
+                              className={`${styles.filterDateBtn} ${isActive ? styles.filterDateBtnActive : ''}`}
+                            >
+                              <span>{d.label}</span>
+                              {isActive && <span className={styles.checkIcon}>✓</span>}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </div>
             )}
 
             {activeTab === 'visits' && (
-              <div style={{ position: 'relative', marginLeft: 8, flexShrink: 0 }}>
+              <div className={styles.filterWrapper} ref={filterRef}>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setShowFilterMenu(!showFilterMenu)}
-                  style={{
-                    padding: '6px 14px', borderRadius: 10, cursor: 'pointer',
-                    background: (filterMetode !== 'all' || filterDateRange !== 'all') ? 'rgba(245, 158, 11, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                    border: (filterMetode !== 'all' || filterDateRange !== 'all') ? '1px solid rgba(245, 158, 11, 0.6)' : '1px solid rgba(255, 255, 255, 0.15)',
-                    color: (filterMetode !== 'all' || filterDateRange !== 'all') ? '#F59E0B' : 'var(--text-1)',
-                    display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 600,
-                    transition: 'all 0.2s'
-                  }}
+                  className={`${styles.filterTriggerBtn} ${(filterMetode !== 'all' || filterDateRange !== 'all') ? styles.filterTriggerBtnActive : ''}`}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                   </svg>
                   <span>Filter</span>
                   {(filterMetode !== 'all' || filterDateRange !== 'all') && (
-                    <span style={{
-                      width: 8, height: 8, borderRadius: '50%', background: '#F59E0B',
-                      boxShadow: '0 0 8px #F59E0B'
-                    }} />
+                    <span className={styles.filterDotIndicator} />
                   )}
                 </motion.button>
 
@@ -502,37 +658,31 @@ export default function AdminDashboard() {
                     initial={{ opacity: 0, y: -12, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    style={{
-                      position: 'absolute', top: 'calc(100% + 12px)', right: 0, zIndex: 9999,
-                      width: 290, padding: 20, borderRadius: 20,
-                      background: 'linear-gradient(145deg, rgba(15, 23, 42, 0.9) 0%, rgba(6, 12, 26, 0.96) 100%)',
-                      backdropFilter: 'blur(32px)', WebkitBackdropFilter: 'blur(32px)',
-                      border: '1px solid rgba(255, 255, 255, 0.18)',
-                      boxShadow: '0 24px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 30px rgba(245, 158, 11, 0.12)',
-                      display: 'flex', flexDirection: 'column', gap: 16
-                    }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className={styles.filterPopover}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: 12 }}>
-                      <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#F1F5F9', display: 'flex', alignItems: 'center', gap: 8, letterSpacing: 0.3 }}>
-                        <span style={{ fontSize: '1rem', color: '#F59E0B' }}>⚙️</span> Filter Kunjungan
+                    <div className={styles.filterHeader}>
+                      <span className={styles.filterTitle}>
+                        <span className={styles.filterIcon}>⚙️</span> Filter Kunjungan
                       </span>
                       {(filterMetode !== 'all' || filterDateRange !== 'all') && (
-                        <button
+                        <motion.button
+                          whileHover={{ scale: 1.08 }}
+                          whileTap={{ scale: 0.95 }}
                           onClick={() => { setFilterMetode('all'); setFilterDateRange('all'); }}
-                          style={{ background: 'none', border: 'none', color: '#F59E0B', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', opacity: 0.9 }}
+                          className={styles.filterResetBtn}
                         >
                           🔄 Reset
-                        </button>
+                        </motion.button>
                       )}
                     </div>
 
                     {/* Filter Metode */}
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                      <label className={styles.filterLabel}>
                         Metode Check-in
                       </label>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div className={styles.filterMethodGrid}>
                         {[
                           { id: 'all', label: 'Semua' },
                           { id: 'biometrik', label: '🛡️ Biometric' },
@@ -542,19 +692,10 @@ export default function AdminDashboard() {
                           return (
                             <motion.button
                               key={m.id}
-                              whileHover={{ scale: 1.03 }}
-                              whileTap={{ scale: 0.97 }}
+                              whileHover={{ scale: 1.04 }}
+                              whileTap={{ scale: 0.96 }}
                               onClick={() => setFilterMetode(m.id as any)}
-                              style={{
-                                flex: 1, padding: '8px 10px', borderRadius: 10, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer',
-                                background: isActive
-                                  ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(180, 83, 9, 0.5) 100%)'
-                                  : 'rgba(255, 255, 255, 0.04)',
-                                border: isActive ? '1px solid #F59E0B' : '1px solid rgba(255, 255, 255, 0.08)',
-                                color: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.65)',
-                                boxShadow: isActive ? '0 4px 14px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4)' : 'none',
-                                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-                              }}
+                              className={`${styles.filterOptionBtn} ${isActive ? styles.filterOptionBtnActive : ''}`}
                             >
                               {m.label}
                             </motion.button>
@@ -565,10 +706,10 @@ export default function AdminDashboard() {
 
                     {/* Filter Tanggal */}
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                      <label className={styles.filterLabel}>
                         Rentang Waktu
                       </label>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div className={styles.filterDateList}>
                         {[
                           { id: 'all', label: '🌐 Semua Waktu' },
                           { id: 'today', label: '📅 Hari Ini' },
@@ -579,23 +720,13 @@ export default function AdminDashboard() {
                           return (
                             <motion.button
                               key={d.id}
-                              whileHover={{ scale: 1.02, x: 2 }}
+                              whileHover={{ scale: 1.02, x: 4 }}
                               whileTap={{ scale: 0.98 }}
                               onClick={() => setFilterDateRange(d.id as any)}
-                              style={{
-                                textAlign: 'left', padding: '9px 12px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
-                                background: isActive
-                                  ? 'linear-gradient(135deg, rgba(14, 165, 233, 0.35) 0%, rgba(2, 132, 199, 0.45) 100%)'
-                                  : 'rgba(255, 255, 255, 0.04)',
-                                border: isActive ? '1px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.08)',
-                                color: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.65)',
-                                boxShadow: isActive ? '0 4px 14px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4)' : 'none',
-                                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                              }}
+                              className={`${styles.filterDateBtn} ${isActive ? styles.filterDateBtnActive : ''}`}
                             >
                               <span>{d.label}</span>
-                              {isActive && <span style={{ color: '#38BDF8', fontSize: '0.9rem' }}>✓</span>}
+                              {isActive && <span className={styles.checkIcon}>✓</span>}
                             </motion.button>
                           );
                         })}
@@ -608,95 +739,39 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div style={{
-          display: 'flex',
-          gap: 8,
-          padding: '6px',
-          borderRadius: '16px',
-          background: 'rgba(10, 18, 36, 0.65)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
-          width: 'max-content'
-        }}>
-          <motion.button
-            whileHover={{ scale: activeTab === 'faces' ? 1 : 1.02, backgroundColor: activeTab === 'faces' ? undefined : 'rgba(56,189,248,0.08)' }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setActiveTab('faces')}
-            style={{
-              padding: '10px 24px',
-              borderRadius: '12px',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: activeTab === 'faces' ? 'rgba(56, 189, 248, 0.6)' : 'transparent',
-              background: activeTab === 'faces'
-                ? 'linear-gradient(135deg, rgba(14, 116, 144, 0.3) 0%, rgba(2, 60, 110, 0.4) 50%, rgba(6, 15, 35, 0.85) 100%)'
-                : 'transparent',
-              color: activeTab === 'faces' ? '#FFFFFF' : 'rgba(255, 255, 255, 0.6)',
-              cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem', transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-              boxShadow: activeTab === 'faces' ? '0 4px 16px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)' : 'none',
-              display: 'flex', alignItems: 'center', gap: 8
-            }}>
-            <span style={{ color: activeTab === 'faces' ? '#38BDF8' : 'inherit' }}>👤</span>
-            <span>Data Wajah (Biometrik)</span>
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: activeTab === 'visits' ? 1 : 1.02, backgroundColor: activeTab === 'visits' ? undefined : 'rgba(245,158,11,0.08)' }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setActiveTab('visits')}
-            style={{
-              padding: '10px 24px',
-              borderRadius: '12px',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: activeTab === 'visits' ? 'rgba(245, 158, 11, 0.6)' : 'transparent',
-              background: activeTab === 'visits'
-                ? 'linear-gradient(135deg, rgba(180, 83, 9, 0.3) 0%, rgba(120, 53, 15, 0.4) 50%, rgba(25, 12, 5, 0.85) 100%)'
-                : 'transparent',
-              color: activeTab === 'visits' ? '#FFFFFF' : 'rgba(255, 255, 255, 0.6)',
-              cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem', transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-              boxShadow: activeTab === 'visits' ? '0 4px 16px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)' : 'none',
-              display: 'flex', alignItems: 'center', gap: 8
-            }}>
-            <span style={{ color: activeTab === 'visits' ? '#F59E0B' : 'inherit' }}>📋</span>
-            <span>Riwayat Kunjungan</span>
-          </motion.button>
-        </div>
-
         <div className={`panel-glass ${styles.tableContainer}`}>
 
           {loading && (
-            <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(4, 15, 36, 0.8)', backdropFilter: 'blur(4px)', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-              <div style={{ width: 48, height: 48, border: '4px solid #f59e0b', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#f59e0b' }}>Memuat Data...</p>
+            <div className={styles.loadingOverlay}>
+              <div className={styles.spinner} />
+              <p className={styles.loadingText}>Memuat Data...</p>
             </div>
           )}
 
           {errorMsg && !loading && (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--error)', backgroundColor: 'var(--error-bg)', borderBottom: '1px solid rgba(239, 68, 68, 0.2)' }}>
+            <div className={styles.errorMessage}>
               {errorMsg}
             </div>
           )}
 
-          <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '500px', borderTop: '1px solid rgba(255,255,255,0.05)' }} className="custom-scroll">
+          <div className={`${styles.tableScroll} custom-scroll`}>
             {activeTab === 'faces' ? (
-              <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                <thead style={{ background: 'linear-gradient(180deg, rgba(4, 10, 24, 0.98) 0%, rgba(8, 18, 36, 0.96) 100%)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: 1.5, color: '#CBD5E1', position: 'sticky', top: 0, zIndex: 5, borderBottom: '1.5px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
+              <table className={styles.adminTable}>
+                <thead className={styles.tableThead}>
                   <tr>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Nama Terdaftar</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Jabatan / Instansi</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600, textAlign: 'center' }}>Data Sample</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Tanggal Daftar</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600, textAlign: 'right' }}>Aksi</th>
+                    <th className={styles.tableTh}>Nama Terdaftar</th>
+                    <th className={styles.tableTh}>Jabatan / Instansi</th>
+                    <th className={styles.tableThCenter}>Data Sample</th>
+                    <th className={styles.tableTh}>Tanggal Daftar</th>
+                    <th className={styles.tableThRight}>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredFaces.length === 0 ? (
                     <tr>
-                      <td colSpan={5} style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-3)' }}>
-                        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
+                      <td colSpan={5} className={styles.emptyTd}>
+                        <div className={styles.emptyState}>
+                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={styles.emptyIcon}>
                             <circle cx="12" cy="12" r="10"></circle><path d="M16 16s-1.5-2-4-2-4 2-4 2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line>
                           </svg>
                           <p style={{ margin: 0 }}>{searchQuery ? 'Tidak ada data wajah yang sesuai dengan pencarian Anda.' : 'Belum ada data biometrik yang terdaftar di sistem.'}</p>
@@ -709,46 +784,71 @@ export default function AdminDashboard() {
                         key={i}
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                         whileHover={{ backgroundColor: 'rgba(255,255,255,0.02)' }}
-                        style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+                        className={styles.tableRow}
                       >
-                        <td style={{ padding: '16px 24px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <td className={styles.tableTd}>
+                          <div className={styles.personContainer}>
                             {f.foto_url ? (
                               <img
-                                src={f.foto_url}
+                                src={resolvePhotoUrl(f.foto_url)}
                                 alt={f.nama}
-                                onClick={() => setPreviewPhoto({ url: f.foto_url!, nama: f.nama })}
-                                style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(16, 185, 129, 0.4)', flexShrink: 0, cursor: 'pointer', transition: 'transform 0.2s' }}
+                                onClick={() => setPreviewPhoto({ url: resolvePhotoUrl(f.foto_url!), nama: f.nama })}
+                                className={styles.avatarImageFaces}
                                 title="Klik untuk perbesar foto biometrik"
                               />
                             ) : (
-                              <div style={{ width: 42, height: 42, borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)', flexShrink: 0 }}>
+                              <div className={styles.avatarFallback} style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
                                 {f.nama ? f.nama.charAt(0).toUpperCase() : '?'}
                               </div>
                             )}
-                            <div style={{ fontWeight: 600, color: 'var(--text-0)' }}>{f.nama}</div>
+                            <div className={styles.personName}>{f.nama}</div>
                           </div>
                         </td>
-                        <td style={{ padding: '16px 24px', color: 'var(--text-2)' }}>
+                        <td className={styles.tableTd} style={{ color: 'var(--text-2)' }}>
                           {f.jabatan || '-'}
                         </td>
-                        <td style={{ padding: '16px 24px', textAlign: 'center' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', padding: '4px 10px', borderRadius: 99, fontSize: '0.75rem', fontWeight: 600, backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                        <td className={styles.tableTdCenter}>
+                          <span className={styles.badgeSample}>
                             {f.n_frames} Frame
                           </span>
                         </td>
-                        <td style={{ padding: '16px 24px', color: 'var(--text-2)' }}>
-                          {f.registered_at ? new Date(f.registered_at).toLocaleString('id-ID', {
-                            day: '2-digit', month: 'short', year: 'numeric',
-                            hour: '2-digit', minute: '2-digit'
-                          }) : 'N/A'}
+                        <td className={styles.tableTd} style={{ color: 'var(--text-2)' }}>
+                          <div>
+                            {f.registered_at ? new Date(f.registered_at).toLocaleString('id-ID', {
+                              day: '2-digit', month: 'short', year: 'numeric',
+                              hour: '2-digit', minute: '2-digit'
+                            }) : 'N/A'}
+                          </div>
+                          {f.edited_at && (
+                            <div style={{ fontSize: '0.72rem', color: '#F59E0B', marginTop: '4px', fontWeight: 600 }} title={`Terakhir diedit pada: ${new Date(f.edited_at).toLocaleString('id-ID')}`}>
+                              ✏️ Diedit {new Date(f.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                          )}
                         </td>
-                        <td style={{ padding: '16px 24px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                        <td className={styles.tableTdRight}>
+                          <div className={styles.actionBtnGroup}>
+                            {f.foto_url && (
+                              <motion.a
+                                href={resolvePhotoUrl(f.foto_url)}
+                                download={`Profil_Biometrik_${f.nama.replace(/\s+/g, '_')}.jpg`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                whileHover={{ scale: 1.1, color: '#34D399', backgroundColor: 'rgba(16, 185, 129, 0.1)' }}
+                                whileTap={{ scale: 0.95 }}
+                                className={styles.actionIconBtn}
+                                title="Download Foto Biometrik JPEG"
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                  <polyline points="7 10 12 15 17 10"></polyline>
+                                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                              </motion.a>
+                            )}
                             <motion.button
                               whileHover={{ scale: 1.1, color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)' }} whileTap={{ scale: 0.95 }}
                               onClick={() => openEditModal(f)}
-                              style={{ padding: 8, color: 'var(--text-2)', background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 8 }}
+                              className={styles.actionIconBtn}
                               title="Edit Profil"
                             >
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -757,7 +857,8 @@ export default function AdminDashboard() {
                               whileHover={{ scale: 1.1, color: 'var(--error)', backgroundColor: 'rgba(239, 68, 68, 0.1)' }} whileTap={{ scale: 0.95 }}
                               onClick={() => setDeleteTarget(f.nama)}
                               disabled={isDeleting}
-                              style={{ padding: 8, color: 'var(--text-2)', background: 'transparent', border: 'none', cursor: isDeleting ? 'not-allowed' : 'pointer', borderRadius: 8 }}
+                              className={styles.actionIconBtn}
+                              style={{ cursor: isDeleting ? 'not-allowed' : 'pointer' }}
                               title="Hapus Profil"
                             >
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -770,23 +871,23 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             ) : (
-              <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                <thead style={{ background: 'linear-gradient(180deg, rgba(4, 10, 24, 0.98) 0%, rgba(8, 18, 36, 0.96) 100%)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: 1.5, color: '#CBD5E1', position: 'sticky', top: 0, zIndex: 5, borderBottom: '1.5px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
+              <table className={styles.adminTable}>
+                <thead className={styles.tableThead}>
                   <tr>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Waktu Masuk</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Nama Tamu</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Tujuan Divisi</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Keperluan</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600 }}>Metode</th>
-                    <th style={{ padding: '16px 24px', fontWeight: 600, textAlign: 'right' }}>Aksi</th>
+                    <th className={styles.tableTh}>Nama Tamu</th>
+                    <th className={styles.tableTh}>Jabatan / Instansi</th>
+                    <th className={styles.tableTh}>Tujuan & Keperluan</th>
+                    <th className={styles.tableTh}>Waktu Masuk</th>
+                    <th className={styles.tableThCenter}>Metode</th>
+                    <th className={styles.tableThRight}>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredVisits.length === 0 ? (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-3)' }}>
-                        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
+                      <td colSpan={6} className={styles.emptyTd}>
+                        <div className={styles.emptyState}>
+                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={styles.emptyIcon}>
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline>
                           </svg>
                           <p style={{ margin: 0 }}>{searchQuery ? 'Tidak ada data kunjungan yang sesuai dengan pencarian Anda.' : 'Belum ada kunjungan yang tercatat.'}</p>
@@ -799,64 +900,111 @@ export default function AdminDashboard() {
                         key={i}
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                         whileHover={{ backgroundColor: 'rgba(255,255,255,0.02)' }}
-                        style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+                        className={styles.tableRow}
                       >
-                        <td style={{ padding: '16px 24px', color: 'var(--text-1)' }}>
-                          {v.waktu_masuk ? new Date(v.waktu_masuk).toLocaleString('id-ID', {
-                            day: '2-digit', month: 'short', year: 'numeric',
-                            hour: '2-digit', minute: '2-digit'
-                          }) : 'N/A'}
-                        </td>
-                        <td style={{ padding: '16px 24px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {/* 1. Nama Tamu (Foto + Nama) */}
+                        <td className={styles.tableTd}>
+                          <div className={styles.personContainer}>
                             {v.foto_url ? (
                               <img
-                                src={v.foto_url}
+                                src={resolvePhotoUrl(v.foto_url)}
                                 alt={v.nama}
-                                onClick={() => setPreviewPhoto({ url: v.foto_url!, nama: v.nama })}
-                                style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(56, 189, 248, 0.4)', flexShrink: 0, cursor: 'pointer', transition: 'transform 0.2s' }}
+                                onClick={() => setPreviewPhoto({ url: resolvePhotoUrl(v.foto_url!), nama: v.nama })}
+                                className={styles.avatarImageVisits}
                                 title="Klik untuk perbesar foto"
                               />
                             ) : (
-                              <div style={{ width: 42, height: 42, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#94a3b8', flexShrink: 0 }}>
+                              <div className={styles.avatarFallback}>
                                 {v.nama ? v.nama.charAt(0).toUpperCase() : '?'}
                               </div>
                             )}
-                            <div>
-                              <div style={{ fontWeight: 600, color: 'var(--text-0)' }}>{v.nama}</div>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-3)', marginTop: 2 }}>{v.instansi_asal || v.jabatan || '-'}</div>
-                            </div>
+                            <div className={styles.personName}>{v.nama}</div>
                           </div>
                         </td>
-                        <td style={{ padding: '16px 24px', color: 'var(--text-2)' }}>
-                          {v.tujuan_divisi || '-'}
+
+                        {/* 2. Jabatan / Instansi */}
+                        <td className={styles.tableTd} style={{ color: 'var(--text-2)' }}>
+                          {v.instansi_asal || v.jabatan || '-'}
                         </td>
-                        <td style={{ padding: '16px 24px', color: 'var(--text-2)' }}>
-                          {v.keperluan || '-'}
+
+                        {/* 3. Tujuan & Keperluan */}
+                        <td className={styles.tableTd} style={{ color: 'var(--text-2)' }}>
+                          <div style={{ fontWeight: 600, color: 'var(--text-1)' }}>{v.keperluan || 'Kunjungan LPMP'}</div>
+                          {v.tujuan_divisi && (
+                            <div style={{ fontSize: '0.78rem', color: 'rgba(255, 255, 255, 0.5)', marginTop: 2 }}>
+                              • {v.tujuan_divisi}
+                            </div>
+                          )}
                         </td>
-                        <td style={{ padding: '16px 24px' }}>
+
+                        {/* 4. Waktu Masuk & Audit Trail */}
+                        <td className={styles.tableTd} style={{ color: 'var(--text-2)' }}>
+                          <div>
+                            {v.waktu_masuk ? new Date(v.waktu_masuk).toLocaleString('id-ID', {
+                              day: '2-digit', month: 'short', year: 'numeric',
+                              hour: '2-digit', minute: '2-digit'
+                            }) : 'N/A'}
+                          </div>
+                          {v.edited_at && (
+                            <div style={{ fontSize: '0.72rem', color: '#F59E0B', marginTop: '4px', fontWeight: 600 }} title={`Terakhir diedit pada: ${new Date(v.edited_at).toLocaleString('id-ID')}`}>
+                              ✏️ Diedit {new Date(v.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* 5. Metode Badge */}
+                        <td className={styles.tableTdCenter}>
                           {v.metode === 'biometrik' ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, backgroundColor: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-400)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                            <span className={styles.badgeBiometric}>
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"></path><path d="M12 12 2.1 12"></path><path d="M12 12 21.9 21.9"></path></svg>
                               Biometrik
                             </span>
                           ) : (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#fcd34d', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                              Manual
+                            <span className={styles.badgeManual}>
+                              📝 Manual
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '16px 24px', textAlign: 'right' }}>
-                          <motion.button
-                            whileHover={{ scale: 1.1, color: 'var(--error)', backgroundColor: 'rgba(239, 68, 68, 0.1)' }} whileTap={{ scale: 0.95 }}
-                            onClick={() => handleDeleteVisit(v.id)}
-                            disabled={isDeleting}
-                            style={{ padding: 8, color: 'var(--text-2)', background: 'transparent', border: 'none', cursor: isDeleting ? 'not-allowed' : 'pointer', borderRadius: 8 }}
-                            title="Hapus Kunjungan"
-                          >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                          </motion.button>
+                        <td className={styles.tableTdRight}>
+                          <div className={styles.actionBtnGroup}>
+                            {v.foto_url && (
+                              <motion.a
+                                href={resolvePhotoUrl(v.foto_url)}
+                                download={`Foto_${v.nama.replace(/\s+/g, '_')}.jpg`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                whileHover={{ scale: 1.1, color: '#38BDF8', backgroundColor: 'rgba(56, 189, 248, 0.1)' }}
+                                whileTap={{ scale: 0.95 }}
+                                className={styles.actionIconBtn}
+                                title="Download Foto JPEG"
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                  <polyline points="7 10 12 15 17 10"></polyline>
+                                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                              </motion.a>
+                            )}
+                            <motion.button
+                              whileHover={{ scale: 1.1, color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)' }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => openEditVisitModal(v)}
+                              className={styles.actionIconBtn}
+                              title="Edit Data Kunjungan"
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </motion.button>
+                            <motion.button
+                              whileHover={{ scale: 1.1, color: 'var(--error)', backgroundColor: 'rgba(239, 68, 68, 0.1)' }} whileTap={{ scale: 0.95 }}
+                              onClick={() => handleDeleteVisit(v.id)}
+                              disabled={isDeleting}
+                              className={styles.actionIconBtn}
+                              style={{ cursor: isDeleting ? 'not-allowed' : 'pointer' }}
+                              title="Hapus Kunjungan"
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </motion.button>
+                          </div>
                         </td>
                       </motion.tr>
                     ))
@@ -870,58 +1018,51 @@ export default function AdminDashboard() {
 
       <AnimatePresence>
         {editTarget && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => !isSaving && setEditTarget(null)} />
+          <div className={styles.modalOverlay}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={styles.modalBackdropBlur} onClick={() => !isSaving && setEditTarget(null)} />
 
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="panel-glass" style={{ position: 'relative', padding: 32, maxWidth: 500, width: '100%', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b', flexShrink: 0 }}>
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className={`panel-glass ${styles.modalContent}`}>
+              <div className={styles.modalHeader}>
+                <div className={styles.editIconWrapper}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                   </svg>
                 </div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-0)' }}>Edit Data Biometrik</h3>
+                <h3 className={styles.modalTitle}>Edit Data Biometrik</h3>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 32 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>
+              <div className={styles.modalBody}>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>
                     Nama Terdaftar (Database Key)
                   </label>
                   <input
                     type="text"
                     value={editNama}
                     onChange={e => setEditNama(e.target.value)}
-                    style={{
-                      width: '100%', padding: '12px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: 'rgba(0,0,0,0.3)', color: 'var(--text-0)', outline: 'none'
-                    }}
+                    className={styles.textInput}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>
                     Jabatan / Instansi
                   </label>
                   <input
                     type="text"
                     value={editJabatan}
                     onChange={e => setEditJabatan(e.target.value)}
-                    style={{
-                      width: '100%', padding: '12px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: 'rgba(0,0,0,0.3)', color: 'var(--text-0)', outline: 'none'
-                    }}
+                    className={styles.textInput}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className={styles.modalFooter}>
                 <motion.button
                   whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                   onClick={() => setEditTarget(null)}
                   disabled={isSaving}
-                  className="btn btn-ghost"
-                  style={{ padding: '10px 20px' }}
+                  className={`btn btn-ghost ${styles.cancelBtn}`}
                 >
                   Batal
                 </motion.button>
@@ -929,12 +1070,8 @@ export default function AdminDashboard() {
                   whileHover={(!isSaving && editNama.trim()) ? { scale: 1.05 } : {}} whileTap={(!isSaving && editNama.trim()) ? { scale: 0.95 } : {}}
                   onClick={handleEditSave}
                   disabled={isSaving || !editNama.trim()}
-                  style={{
-                    padding: '10px 20px', borderRadius: 12, fontWeight: 600, color: '#fff',
-                    background: 'linear-gradient(to right, #d97706, #f59e0b)',
-                    border: 'none', cursor: (isSaving || !editNama.trim()) ? 'not-allowed' : 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
-                  }}
+                  className={styles.submitBtn}
+                  style={{ cursor: (isSaving || !editNama.trim()) ? 'not-allowed' : 'pointer' }}
                 >
                   {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </motion.button>
@@ -945,36 +1082,79 @@ export default function AdminDashboard() {
       </AnimatePresence>
 
       <AnimatePresence>
+        {editVisitTarget && (
+          <div className={styles.modalOverlay}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={styles.modalBackdropBlur} onClick={() => setEditVisitTarget(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className={`panel-glass ${styles.modalContent}`}>
+              <div className={styles.modalHeader}>
+                <div className={styles.editIconWrapper}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </div>
+                <h3 className={styles.modalTitle}>Edit Data Kunjungan ID #{editVisitTarget.id}</h3>
+              </div>
+
+              <div className={styles.modalBody}>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>Nama Tamu</label>
+                  <input type="text" value={editVisitNama} onChange={e => setEditVisitNama(e.target.value)} className={styles.textInput} />
+                </div>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>Instansi / Jabatan</label>
+                  <input type="text" value={editVisitInstansi} onChange={e => setEditVisitInstansi(e.target.value)} className={styles.textInput} />
+                </div>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>Tujuan Divisi</label>
+                  <input type="text" value={editVisitDivisi} onChange={e => setEditVisitDivisi(e.target.value)} className={styles.textInput} />
+                </div>
+                <div className={styles.inputGroup}>
+                  <label className={styles.inputLabel}>Keperluan</label>
+                  <input type="text" value={editVisitKeperluan} onChange={e => setEditVisitKeperluan(e.target.value)} className={styles.textInput} />
+                </div>
+              </div>
+
+              <div className={styles.modalFooter}>
+                <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setEditVisitTarget(null)} disabled={isSavingVisit} className={`btn btn-ghost ${styles.cancelBtn}`}>
+                  Batal
+                </motion.button>
+                <motion.button whileHover={(!isSavingVisit && editVisitNama.trim()) ? { scale: 1.05 } : {}} whileTap={(!isSavingVisit && editVisitNama.trim()) ? { scale: 0.95 } : {}} onClick={handleEditVisitSave} disabled={isSavingVisit || !editVisitNama.trim()} className={styles.submitBtn} style={{ cursor: (isSavingVisit || !editVisitNama.trim()) ? 'not-allowed' : 'pointer' }}>
+                  {isSavingVisit ? 'Menyimpan...' : 'Simpan Perubahan'}
+                </motion.button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {deleteTarget && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => !isDeleting && setDeleteTarget(null)} />
+          <div className={styles.modalOverlay}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={styles.modalBackdropBlur} onClick={() => !isDeleting && setDeleteTarget(null)} />
 
-            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className="panel-glass" style={{ position: 'relative', padding: 32, maxWidth: 450, width: '100%', overflow: 'hidden' }}>
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} transition={{ type: 'spring', stiffness: 400, damping: 25 }} className={`panel-glass ${styles.modalContent}`}>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: 'var(--error-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--error)', flexShrink: 0 }}>
+              <div className={styles.modalHeader}>
+                <div className={styles.deleteIconWrapper}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                     <line x1="12" y1="9" x2="12" y2="13" />
                     <line x1="12" y1="17" x2="12.01" y2="17" />
                   </svg>
                 </div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-0)' }}>Konfirmasi Penghapusan</h3>
+                <h3 className={styles.modalTitle}>Konfirmasi Penghapusan</h3>
               </div>
 
-              <p style={{ color: 'var(--text-2)', marginBottom: 24, lineHeight: 1.6 }}>
+              <p className={styles.modalDescription}>
                 Anda yakin ingin menghapus data biometrik untuk <strong style={{ color: 'var(--text-0)' }}>{deleteTarget}</strong>?
                 <br /><br />
                 Tindakan ini permanen dan pengunjung harus merekam ulang wajahnya pada kunjungan berikutnya.
               </p>
 
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className={styles.modalFooter}>
                 <motion.button
                   whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                   onClick={() => setDeleteTarget(null)}
                   disabled={isDeleting}
-                  className="btn btn-ghost"
-                  style={{ padding: '10px 20px' }}
+                  className={`btn btn-ghost ${styles.cancelBtn}`}
                 >
                   Batal
                 </motion.button>
@@ -982,11 +1162,7 @@ export default function AdminDashboard() {
                   whileHover={!isDeleting ? { scale: 1.05 } : {}} whileTap={!isDeleting ? { scale: 0.95 } : {}}
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  style={{
-                    padding: '10px 20px', borderRadius: 12, fontWeight: 600, color: '#fff',
-                    backgroundColor: 'var(--error)', border: 'none', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 12px rgba(239, 68, 68, 0.4)'
-                  }}
+                  className={styles.deleteSubmitBtn}
                 >
                   {isDeleting ? 'Menghapus...' : 'Ya, Hapus Data'}
                 </motion.button>
@@ -998,15 +1174,15 @@ export default function AdminDashboard() {
 
       <AnimatePresence>
         {previewPhoto && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(12px)' }} onClick={() => setPreviewPhoto(null)} />
+          <div className={styles.previewOverlay}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={styles.previewBackdropBlur} onClick={() => setPreviewPhoto(null)} />
 
-            <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 350, damping: 25 }} style={{ position: 'relative', zIndex: 121, maxWidth: 500, width: '100%', textAlign: 'center' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 style={{ margin: 0, color: 'var(--text-0)', fontSize: '1.1rem', fontWeight: 600 }}>Foto Tamu: {previewPhoto.nama}</h3>
-                <button onClick={() => setPreviewPhoto(null)} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+            <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 350, damping: 25 }} className={styles.previewContainer}>
+              <div className={styles.previewHeader}>
+                <h3 className={styles.previewTitle}>Foto Tamu: {previewPhoto.nama}</h3>
+                <button onClick={() => setPreviewPhoto(null)} className={styles.previewCloseBtn}>✕</button>
               </div>
-              <img src={previewPhoto.url} alt={previewPhoto.nama} style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain', borderRadius: 16, border: '1px solid rgba(255,255,255,0.2)', boxShadow: '0 20px 40px rgba(0,0,0,0.6)' }} />
+              <img src={previewPhoto.url} alt={previewPhoto.nama} className={styles.photoPreviewImg} />
             </motion.div>
           </div>
         )}

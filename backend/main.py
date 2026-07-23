@@ -1,5 +1,6 @@
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import io
 import csv
@@ -68,6 +69,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+def _save_b64_to_jpeg(b64_str: str, prefix: str = "scan") -> str:
+    """Menyimpan data Base64 image sebagai file .jpg fisik agar bisa didownload pihak instansi."""
+    if not b64_str or not b64_str.startswith("data:image"):
+        return b64_str
+    try:
+        header, encoded = b64_str.split(",", 1)
+        data = base64.b64decode(encoded)
+        filename = f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.jpg"
+        filepath = os.path.join(UPLOAD_DIR, filename)
+        with open(filepath, "wb") as f:
+            f.write(data)
+        return f"/uploads/{filename}"
+    except Exception as e:
+        print(f"[SAVE_JPEG] Error saving file: {e}")
+        return b64_str
 
 # ══════════════════════════════════════════════════════════════════════
 #  PREPROCESSING ENGINE  (harus didefinisikan SEBELUM DB load)
@@ -142,33 +163,73 @@ def _detect_and_preprocess(img_bgr: np.ndarray) -> Optional[np.ndarray]:
     return _preprocess_face(gray[y:y+h, x:x+w])
 
 def _crop_color_face(img_bgr: np.ndarray) -> Optional[str]:
-    """Mengambil crop foto berwarna HD (512x512) dengan Unsharp Masking & JPEG 95% agar super tajam."""
+    """Mengambil crop foto profil biometrik HD 100% jernih (800x800, JPEG 100%) tanpa kompresi & burik."""
     if face_cascade is None or face_cascade.empty():
         return None
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     faces = face_cascade.detectMultiScale(gray, scaleFactor=1.05, minNeighbors=6, minSize=(60, 60))
     if len(faces) == 0:
-        resized_full = cv2.resize(img_bgr, (640, 480), interpolation=cv2.INTER_CUBIC)
-        _, buf = cv2.imencode('.jpg', resized_full, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        resized_full = cv2.resize(img_bgr, (800, 800), interpolation=cv2.INTER_LANCZOS4)
+        _, buf = cv2.imencode('.jpg', resized_full, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
         return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
     
     x, y, w, h = max(faces, key=lambda r: r[2] * r[3])
-    pad_w = int(w * 0.35)
-    pad_h = int(h * 0.35)
+    pad_w = int(w * 0.40)
+    pad_h = int(h * 0.40)
     y1 = max(0, y - pad_h)
     y2 = min(img_bgr.shape[0], y + h + pad_h)
     x1 = max(0, x - pad_w)
     x2 = min(img_bgr.shape[1], x + w + pad_w)
     
     crop_color = img_bgr[y1:y2, x1:x2]
-    # Upscale dengan Inter-Cubic interpolation ke resolusi tinggi 512x512
-    hd_crop = cv2.resize(crop_color, (512, 512), interpolation=cv2.INTER_CUBIC)
+    # Upscale resolusi tinggi 800x800 dengan Lanczos4 tanpa filter blur yang merusak detail
+    hd_crop = cv2.resize(crop_color, (800, 800), interpolation=cv2.INTER_LANCZOS4)
     
-    # Filter Penajam (Unsharp Masking) agar detail wajah tidak pecah/blur
-    gaussian = cv2.GaussianBlur(hd_crop, (0, 0), 2.0)
-    sharpened = cv2.addWeighted(hd_crop, 1.4, gaussian, -0.4, 0)
+    _, buf = cv2.imencode('.jpg', hd_crop, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
+    return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+
+def _crop_half_body_photo(img_bgr: np.ndarray) -> Optional[str]:
+    """Mengambil potret setengah badan proporsional berbasis deteksi wajah HD 100% jernih (JPEG 100%)."""
+    if img_bgr is None or img_bgr.size == 0:
+        return None
     
-    _, buf = cv2.imencode('.jpg', sharpened, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+    img_h, img_w = img_bgr.shape[:2]
+    
+    if face_cascade is not None and not face_cascade.empty():
+        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+        faces = face_cascade.detectMultiScale(gray, scaleFactor=1.05, minNeighbors=5, minSize=(60, 60))
+        if len(faces) > 0:
+            x, y, w, h = max(faces, key=lambda r: r[2] * r[3])
+            
+            # Hitung bounding box setengah badan proporsional (kepala, bahu, dada)
+            pad_top = int(h * 0.6)
+            pad_bottom = int(h * 2.8)
+            pad_side = int(w * 1.2)
+            
+            y1 = max(0, y - pad_top)
+            y2 = min(img_h, y + h + pad_bottom)
+            x1 = max(0, x - pad_side)
+            x2 = min(img_w, x + w + pad_side)
+            
+            crop_img = img_bgr[y1:y2, x1:x2]
+            if crop_img.size > 0:
+                ch, cw = crop_img.shape[:2]
+                # Menjaga rasio asli (Preserve Aspect Ratio) tanpa membuat wajah terdistorsi/gepeng
+                target_height = 1080
+                scale = target_height / float(ch)
+                target_width = int(cw * scale)
+                
+                hd_frame = cv2.resize(crop_img, (target_width, target_height), interpolation=cv2.INTER_LANCZOS4)
+                _, buf = cv2.imencode('.jpg', hd_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
+                return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+
+    # Fallback full frame jika wajah tidak terdeteksi
+    if img_w < 1280 or img_h < 960:
+        hd_frame = cv2.resize(img_bgr, (1280, 960), interpolation=cv2.INTER_LANCZOS4)
+    else:
+        hd_frame = img_bgr
+
+    _, buf = cv2.imencode('.jpg', hd_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
     return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
 
 def _validate_3d_pose(img_bgr: np.ndarray, target_pose: int) -> bool:
@@ -402,11 +463,12 @@ async def register_face(
     images: List[UploadFile] = File(...),
 ):
     """
-    Registrasi wajah. Kirim 3–5 frame berbeda (angle sedikit berbeda, blink, etc.)
-    untuk meningkatkan robustness. Minimal 1 frame dengan wajah terdeteksi.
+    Registrasi wajah. Kirim 3–5 frame berbeda.
+    Simpan foto muka fokus untuk profil dan foto setengah badan untuk riwayat kunjungan.
     """
     collected: List[np.ndarray] = []
     color_foto_url: str = ""
+    half_body_url: str = ""
     for img_file in images:
         contents = await img_file.read()
         nparr    = np.frombuffer(contents, np.uint8)
@@ -417,6 +479,10 @@ async def register_face(
             crop_url = _crop_color_face(img)
             if crop_url:
                 color_foto_url = crop_url
+        if not half_body_url:
+            hb_crop = _crop_half_body_photo(img)
+            if hb_crop:
+                half_body_url = hb_crop
         try:
             face = _detect_and_preprocess(img)
             if face is not None:
@@ -437,22 +503,26 @@ async def register_face(
             detail=f"Nama '{nama}' sudah terdaftar. Harap gunakan nama lengkap yang lebih spesifik."
         )
 
-    # 2. Cek Duplikasi Wajah (Mencegah 1 orang daftar 2 kali dengan nama berbeda)
+    # 2. Cek Duplikasi Wajah
     if face_db:
         for existing_name, data in face_db.items():
             score = _person_score(data["frames"], collected)
-            # Threshold diturunkan dari 0.85 ke 0.50 agar duplikat wajah terdeteksi dengan tepat
             if score > 0.50:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Wajah ini sudah terdaftar atas nama '{existing_name}'. Silakan langsung menuju tab Scan Wajah."
                 )
 
+    foto_file_url = _save_b64_to_jpeg(color_foto_url, prefix=f"profile_{nama.replace(' ', '_')}")
+    # Foto setengah badan disimpan langsung sebagai string Base64 (tanpa masuk ke folder /uploads/)
+    foto_hb_file_url = half_body_url if half_body_url else color_foto_url
+
     face_db[nama] = {
         "frames": collected,
         "jabatan": jabatan or "",
         "registered_at": datetime.now().isoformat(),
-        "foto_url": color_foto_url,
+        "foto_url": foto_file_url,
+        "foto_half_body_url": foto_hb_file_url,
     }
     save_face_db()
     return {
@@ -481,8 +551,12 @@ async def verify_face(
             if img is None:
                 continue
             if not last_b64:
-                _, buf = cv2.imencode('.jpg', img, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
-                last_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+                crop_url = _crop_half_body_photo(img)
+                if crop_url:
+                    last_b64 = crop_url
+                else:
+                    _, buf = cv2.imencode('.jpg', img, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+                    last_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
             try:
                 face = _detect_and_preprocess(img)
                 if face is not None:
@@ -542,7 +616,7 @@ async def verify_face(
             best_data["jabatan"] = instansi_asal.strip()
             save_face_db()
 
-        foto_tamu = last_b64 if last_b64 else (best_data.get("foto_url", "") if isinstance(best_data, dict) else "")
+        foto_tamu = last_b64 if last_b64 else (best_data.get("foto_half_body_url", "") or best_data.get("foto_url", "") if isinstance(best_data, dict) else "")
 
         akurasi = min(100.0, best_score * 100)
         entry = {
@@ -580,10 +654,17 @@ async def checkin_manual(
     instansi_asal: Optional[str] = Form(""),
     tujuan_divisi: Optional[str] = Form(""),
 ):
-    """Check-in tanpa verifikasi wajah (tamu menolak izin kamera)."""
+    """Check-in data tamu (menggunakan foto setengah badan jika wajah terdaftar)."""
+    foto_tamu = ""
+    nama_clean = nama.strip()
+    if nama_clean in face_db:
+        db_data = face_db[nama_clean]
+        if isinstance(db_data, dict):
+            foto_tamu = db_data.get("foto_half_body_url") or db_data.get("foto_url", "")
+
     entry = {
         "id": len(visit_log) + 1,
-        "nama": nama.strip(),
+        "nama": nama_clean,
         "jabatan": jabatan.strip() if jabatan else "",
         "keperluan": keperluan.strip(),
         "instansi_asal": instansi_asal.strip() if instansi_asal else "",
@@ -591,6 +672,7 @@ async def checkin_manual(
         "waktu_masuk": datetime.now().isoformat(),
         "akurasi": "Manual",
         "metode": "manual",
+        "foto_url": foto_tamu,
     }
     visit_log.append(entry)
     save_log_db()
@@ -607,10 +689,11 @@ def get_visit_log(limit: int = 100):
     output_data = []
     for entry in logs:
         item = dict(entry)
-        if not item.get("foto_url") and item.get("nama") in face_db:
-            db_data = face_db[item["nama"]]
-            if isinstance(db_data, dict):
-                item["foto_url"] = db_data.get("foto_url", "")
+        if not item.get("foto_url"):
+            if item.get("nama") in face_db:
+                db_data = face_db[item["nama"]]
+                if isinstance(db_data, dict):
+                    item["foto_url"] = db_data.get("foto_half_body_url") or db_data.get("foto_url", "")
         output_data.append(item)
     return {
         "status": "ok", 
@@ -651,6 +734,7 @@ async def edit_visit_log(
         entry["instansi_asal"] = instansi_asal.strip()
     if tujuan_divisi is not None:
         entry["tujuan_divisi"] = tujuan_divisi.strip()
+    entry["edited_at"] = datetime.now().isoformat()
     save_log_db()
     return {"status": "success", "message": "Data kunjungan diperbarui.", "data": entry}
 
@@ -696,6 +780,7 @@ def get_registered_faces():
             "nama": nama,
             "jabatan": data.get("jabatan", "") if isinstance(data, dict) else "",
             "registered_at": data.get("registered_at", "") if isinstance(data, dict) else "",
+            "edited_at": data.get("edited_at", "") if isinstance(data, dict) else "",
             "n_frames": n_frames,
             "foto_url": foto_url,
         })
@@ -706,9 +791,22 @@ def get_registered_faces():
 def delete_face(nama: str):
     if nama not in face_db:
         raise HTTPException(status_code=404, detail=f"Wajah '{nama}' tidak ditemukan di database.")
+    
+    data = face_db[nama]
+    if isinstance(data, dict):
+        foto_url = data.get("foto_url", "")
+        if foto_url and foto_url.startswith("/uploads/"):
+            filepath = os.path.join(UPLOAD_DIR, os.path.basename(foto_url))
+            if os.path.exists(filepath):
+                try:
+                    os.remove(filepath)
+                    print(f"[DELETE_FACE] File foto {filepath} berhasil dihapus dari folder /uploads.")
+                except Exception as e:
+                    print(f"[DELETE_FACE] Gagal menghapus file {filepath}: {e}")
+
     del face_db[nama]
     save_face_db()
-    return {"status": "success", "message": f"Data biometrik '{nama}' berhasil dihapus."}
+    return {"status": "success", "message": f"Data biometrik '{nama}' dan berkas foto berhasil dihapus."}
 
 class EditFaceRequest(BaseModel):
     new_nama: str
@@ -726,6 +824,7 @@ def edit_face(old_nama: str, payload: EditFaceRequest):
     data = face_db[old_nama]
     if isinstance(data, dict):
         data["jabatan"] = payload.new_jabatan
+        data["edited_at"] = datetime.now().isoformat()
     
     if payload.new_nama != old_nama:
         face_db[payload.new_nama] = data

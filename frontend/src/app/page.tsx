@@ -392,28 +392,19 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
       flex: 1, height: '100%', minHeight: 460,
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       position: 'relative', overflow: 'hidden',
-      padding: '20px 20px 22px', gap: 24,
-      background: 'linear-gradient(180deg, rgba(6, 14, 32, 0.92) 0%, rgba(4, 10, 24, 0.96) 100%)',
-      backdropFilter: 'blur(28px)',
-      WebkitBackdropFilter: 'blur(28px)',
+      padding: '24px 22px', gap: 24,
+      background: 'linear-gradient(180deg, rgba(12, 24, 52, 0.96) 0%, rgba(6, 14, 30, 0.98) 100%)',
+      backdropFilter: 'blur(36px) saturate(180%)',
+      WebkitBackdropFilter: 'blur(36px) saturate(180%)',
       borderRadius: 24,
-      border: '1.5px solid rgba(255, 255, 255, 0.35)',
-      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+      border: '1px solid rgba(255, 255, 255, 0.12)',
+      borderTop: '1px solid rgba(255, 255, 255, 0.25)',
+      boxShadow: '0 24px 64px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.15)'
     }}>
-      {/* Premium White Blueprint Grid Overlay */}
-      <div style={{
-        position: 'absolute', inset: 0,
-        backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px)',
-        backgroundSize: '32px 32px',
-        backgroundPosition: 'center center',
-        pointerEvents: 'none',
-        opacity: 0.8
-      }} />
-
       {/* Top Header Icon & Section Title */}
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 20 }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 12 }}>
         {/* Animated Executive Glass Emblem Orb */}
-        <div style={{ position: 'relative', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+        <div style={{ position: 'relative', width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
           {/* Soft Glow Laser Stream Ring */}
           <div style={{
             position: 'absolute', inset: 0, borderRadius: '50%',
@@ -431,11 +422,11 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             style={{
               position: 'relative', zIndex: 1,
-              width: 64, height: 64, borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(56,189,248,0.12) 0%, rgba(10,20,40,0.7) 100%)',
-              backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-              border: '1px solid rgba(56,189,248,0.35)',
-              boxShadow: '0 10px 28px rgba(0,0,0,0.6), inset 0 1.5px 3px rgba(255,255,255,0.3)',
+              width: 60, height: 60, borderRadius: '50%',
+              background: 'linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(10,20,40,0.6) 100%)',
+              backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+              border: '1.5px solid rgba(255,255,255,0.5)',
+              boxShadow: '0 10px 28px rgba(0,0,0,0.6), inset 0 1.5px 3px rgba(255,255,255,0.6)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               overflow: 'hidden'
             }}
@@ -443,10 +434,10 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
             {/* Top Glass Specular Arc Reflection */}
             <div style={{
               position: 'absolute', top: 0, left: 0, right: 0, height: '48%',
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 100%)',
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 100%)',
               borderRadius: '50% 50% 0 0', pointerEvents: 'none'
             }} />
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 10px rgba(56,189,248,0.8))', position: 'relative', zIndex: 2 }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 10px rgba(56,189,248,0.8))', position: 'relative', zIndex: 2 }}>
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
               <circle cx="9" cy="7" r="4" />
               <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -456,24 +447,34 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
         </div>
 
         <div style={{ textAlign: 'center' }}>
-          <h4 style={{ fontSize: 11, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 6, filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.4))' }}>
-            Petunjuk Layanan Mandiri
-          </h4>
-          <h2 style={{ fontSize: 22, fontWeight: 900, color: '#FFFFFF', marginBottom: 6, letterSpacing: '-0.01em', textShadow: '0 4px 12px rgba(0,0,0,0.6)' }}>
+          <span style={{
+            fontSize: 10.5, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.15em', textTransform: 'uppercase',
+            display: 'inline-block', padding: '3px 10px', borderRadius: 999,
+            background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.3)',
+            marginBottom: 8, filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.3))'
+          }}>
+            PETUNJUK LAYANAN MANDIRI
+          </span>
+          <h2 style={{
+            fontSize: 22, fontWeight: 900,
+            background: 'linear-gradient(135deg, #FFFFFF 30%, #BAE6FD 100%)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            marginBottom: 4, letterSpacing: '-0.01em', filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.6))'
+          }}>
             Panduan Registrasi Tamu
           </h2>
-          <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.7)', maxWidth: 360, margin: '0 auto', lineHeight: 1.4 }}>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', maxWidth: 360, margin: '0 auto', lineHeight: 1.4 }}>
             Alur 3 langkah praktis registrasi kunjungan di BBPMP Jawa Tengah.
           </p>
         </div>
       </div>
 
       {/* 3 Step Cards with Timeline Connector */}
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Timeline Connector Line with Animation */}
         <div style={{
-          position: 'absolute', top: 30, bottom: 30, left: 36, width: 2,
-          background: 'rgba(255,255,255,0.05)', zIndex: 0, overflow: 'hidden',
+          position: 'absolute', top: 28, bottom: 28, left: 35, width: 2,
+          background: 'rgba(255,255,255,0.12)', zIndex: 0, overflow: 'hidden',
           borderRadius: 2
         }}>
           <motion.div
@@ -493,28 +494,31 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
             <motion.div
               key="manual"
               initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.3 }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}
             >
               {/* Step 1: Cyan */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(56,189,248,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(56, 189, 248, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(56,189,248,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(56,189,248,0.25), inset 0 0 8px rgba(56,189,248,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #38BDF8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(56,189,248,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(56,189,248,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   01
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Isi Data Diri</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Lengkapi nama, instansi, dan keperluan pada formulir.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Lengkapi nama, instansi, dan keperluan pada formulir.</p>
                 </div>
-                <div style={{ color: '#38BDF8', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(56,189,248,0.4))' }}>
+                <div style={{ color: '#38BDF8', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                 </div>
               </motion.div>
@@ -522,23 +526,26 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
               {/* Step 2: Amber */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(245,158,11,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(245, 158, 11, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(245,158,11,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(245,158,11,0.25), inset 0 0 8px rgba(245,158,11,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(245,158,11,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(245,158,11,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   02
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Proses Verifikasi</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Sistem memverifikasi dan menyimpan data Anda secara aman.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Sistem memverifikasi dan menyimpan data Anda secara aman.</p>
                 </div>
-                <div style={{ color: '#F59E0B', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(245,158,11,0.4))' }}>
+                <div style={{ color: '#F59E0B', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(245,158,11,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
                 </div>
               </motion.div>
@@ -546,23 +553,26 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
               {/* Step 3: Green */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(16,185,129,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 185, 129, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(16,185,129,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(16,185,129,0.25), inset 0 0 8px rgba(16,185,129,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #10B981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(16,185,129,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(16,185,129,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   03
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Konfirmasi Masuk</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
                 </div>
-                <div style={{ color: '#10B981', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.4))' }}>
+                <div style={{ color: '#10B981', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(16,185,129,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
                 </div>
               </motion.div>
@@ -571,28 +581,31 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
             <motion.div
               key="idle"
               initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.3 }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}
             >
               {/* Step 1: Cyan */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(56,189,248,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(56, 189, 248, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(56,189,248,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(56,189,248,0.25), inset 0 0 8px rgba(56,189,248,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #38BDF8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(56,189,248,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(56,189,248,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   01
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Pilih Metode Layanan</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Gunakan "Buku Tamu" untuk pendaftaran baru, atau "Scan Wajah" jika pernah mendaftar.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Gunakan "Buku Tamu" untuk pendaftaran baru, atau "Scan Wajah" jika pernah mendaftar.</p>
                 </div>
-                <div style={{ color: '#38BDF8', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(56,189,248,0.4))' }}>
+                <div style={{ color: '#38BDF8', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(56,189,248,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
                 </div>
               </motion.div>
@@ -600,23 +613,26 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
               {/* Step 2: Amber */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(245,158,11,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(245, 158, 11, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(245,158,11,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(245,158,11,0.25), inset 0 0 8px rgba(245,158,11,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F59E0B', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(245,158,11,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(245,158,11,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   02
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Isi Form atau Pindai Wajah</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Lengkapi form identitas secara cermat atau ikuti instruksi pemindaian biometrik.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Lengkapi form identitas secara cermat atau ikuti instruksi pemindaian biometrik.</p>
                 </div>
-                <div style={{ color: '#F59E0B', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(245,158,11,0.4))' }}>
+                <div style={{ color: '#F59E0B', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(245,158,11,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                 </div>
               </motion.div>
@@ -624,23 +640,26 @@ function CameraOff({ reason }: { reason: 'manual' | 'idle' }) {
               {/* Step 3: Green */}
               <motion.div
                 initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                whileHover={{ y: -2, scale: 1.015, boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 20px rgba(16,185,129,0.3)' }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px',
-                  background: 'rgba(12, 22, 45, 0.25)',
-                  backdropFilter: 'blur(8px) saturate(120%)', WebkitBackdropFilter: 'blur(8px) saturate(120%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 16, position: 'relative', zIndex: 1,
-                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.4)'
+                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 185, 129, 0.08) 50%, rgba(10, 20, 42, 0.45) 100%)',
+                  backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  borderTop: '1.5px solid rgba(255, 255, 255, 0.4)',
+                  borderRadius: 18, position: 'relative', zIndex: 1,
+                  boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.4)',
+                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
-                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid rgba(16,185,129,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'rgba(6,12,24,0.6)', flexShrink: 0, boxShadow: '0 0 12px rgba(16,185,129,0.25), inset 0 0 8px rgba(16,185,129,0.1)' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #10B981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981', fontWeight: 800, fontSize: 13, background: 'linear-gradient(135deg, rgba(16,185,129,0.25) 0%, rgba(6,12,24,0.85) 100%)', flexShrink: 0, boxShadow: '0 0 14px rgba(16,185,129,0.35), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
                   03
                 </div>
                 <div style={{ flex: 1 }}>
                   <h4 style={{ fontSize: 14.5, fontWeight: 800, color: '#FFFFFF', marginBottom: 4, letterSpacing: '0.01em', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>Konfirmasi Masuk</h4>
-                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', lineHeight: 1.4, margin: 0 }}>Setelah berhasil, sistem mengonfirmasi pendaftaran kunjungan Anda.</p>
                 </div>
-                <div style={{ color: '#10B981', opacity: 0.9, marginLeft: 10, filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.4))' }}>
+                <div style={{ color: '#10B981', opacity: 0.95, marginLeft: 10, filter: 'drop-shadow(0 0 8px rgba(16,185,129,0.5))' }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
                 </div>
               </motion.div>
@@ -745,8 +764,8 @@ function GovHeader() {
 
           {/* Middle: Marquee (Luminous Glass Capsule - Standout Background) */}
           <div style={{
-            flex: 1, minWidth: 0, margin: '0 20px', height: 60,
-            display: 'flex', alignItems: 'center',
+            flex: 1, minWidth: 0, margin: '0 16px', height: 56,
+            display: 'flex', alignItems: 'center', alignSelf: 'center',
             background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.65) 0%, rgba(15, 30, 65, 0.85) 50%, rgba(14, 116, 144, 0.45) 100%)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
@@ -758,6 +777,8 @@ function GovHeader() {
             {/* Marquee Scroller Modern & Bold */}
             <div className="marquee-container" style={{
               width: '100%',
+              display: 'flex',
+              alignItems: 'center',
               maskImage: 'linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%)',
               WebkitMaskImage: 'linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%)'
             }}>
@@ -1062,22 +1083,27 @@ function StatusBadge({ status, message, onClose }: { status: AppStatus; message:
             padding: '14px 20px',
             borderRadius: 16,
             background: isError
-              ? 'linear-gradient(135deg, rgba(153, 27, 27, 0.96) 0%, rgba(69, 10, 10, 0.98) 100%)'
+              ? 'linear-gradient(135deg, rgba(88, 28, 28, 0.88) 0%, rgba(12, 18, 36, 0.94) 100%)'
               : isProcessing
-              ? 'linear-gradient(135deg, rgba(12, 74, 110, 0.96) 0%, rgba(3, 42, 66, 0.98) 100%)'
-              : 'linear-gradient(135deg, rgba(6, 78, 59, 0.96) 0%, rgba(2, 44, 34, 0.98) 100%)',
-            backdropFilter: 'blur(36px) saturate(200%)',
-            WebkitBackdropFilter: 'blur(36px) saturate(200%)',
+                ? 'linear-gradient(135deg, rgba(14, 116, 144, 0.88) 0%, rgba(12, 18, 36, 0.94) 100%)'
+                : 'linear-gradient(135deg, rgba(20, 83, 45, 0.88) 0%, rgba(12, 18, 36, 0.94) 100%)',
+            backdropFilter: 'blur(40px) saturate(200%)',
+            WebkitBackdropFilter: 'blur(40px) saturate(200%)',
             border: isError
-              ? '1.5px solid #F87171'
+              ? '1px solid rgba(248, 113, 113, 0.4)'
               : isProcessing
-              ? '1.5px solid #38BDF8'
-              : '1.5px solid #4ADE80',
+                ? '1px solid rgba(56, 189, 248, 0.4)'
+                : '1px solid rgba(74, 222, 128, 0.4)',
+            borderTop: isError
+              ? '1px solid rgba(248, 113, 113, 0.65)'
+              : isProcessing
+                ? '1px solid rgba(56, 189, 248, 0.65)'
+                : '1px solid rgba(74, 222, 128, 0.65)',
             boxShadow: isError
-              ? '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(239, 68, 68, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)'
+              ? '0 12px 36px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 16px rgba(239, 68, 68, 0.2)'
               : isProcessing
-              ? '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)'
-              : '0 20px 50px rgba(0,0,0,0.9), 0 0 30px rgba(74, 222, 128, 0.5), inset 0 1px 0 rgba(255,255,255,0.4)',
+                ? '0 12px 36px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 16px rgba(56, 189, 248, 0.2)'
+                : '0 12px 36px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 16px rgba(74, 222, 128, 0.2)',
             display: 'flex',
             alignItems: 'center',
             gap: 14
@@ -1085,14 +1111,19 @@ function StatusBadge({ status, message, onClose }: { status: AppStatus; message:
         >
           <div style={{
             width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-            background: isError ? 'rgba(239, 68, 68, 0.3)' : isProcessing ? 'rgba(56, 189, 248, 0.3)' : 'rgba(74, 222, 128, 0.3)',
-            border: isError ? '1px solid rgba(248, 113, 113, 0.5)' : isProcessing ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(74, 222, 128, 0.5)',
+            background: isError
+              ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(185, 28, 28, 0.15) 100%)'
+              : isProcessing
+                ? 'linear-gradient(135deg, rgba(56, 189, 248, 0.3) 0%, rgba(3, 105, 161, 0.15) 100%)'
+                : 'linear-gradient(135deg, rgba(74, 222, 128, 0.3) 0%, rgba(21, 128, 61, 0.15) 100%)',
+            border: isError ? '1px solid rgba(248, 113, 113, 0.45)' : isProcessing ? '1px solid rgba(56, 189, 248, 0.45)' : '1px solid rgba(74, 222, 128, 0.45)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18
           }}>
             {isError ? '⚠️' : isProcessing ? '⚡' : '✅'}
           </div>
 
-          <div style={{ flex: 1, color: '#F8FAFC', fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.4 }}>
+          <div style={{ flex: 1, color: '#FFFFFF', fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.4, textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
             {message}
           </div>
 
@@ -1100,9 +1131,10 @@ function StatusBadge({ status, message, onClose }: { status: AppStatus; message:
             <button
               onClick={onClose}
               style={{
-                background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+                background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.25)',
                 borderRadius: '50%', width: 26, height: 26, color: '#FFFFFF',
-                cursor: 'pointer', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                cursor: 'pointer', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2)'
               }}
             >
               ✕
@@ -1297,14 +1329,14 @@ function VisitLog() {
           Belum ada kunjungan tercatat hari ini.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 380, overflowY: 'auto', paddingRight: 6 }} className="custom-scroll">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 380, overflowY: 'auto', padding: '8px 10px' }} className="custom-scroll">
           {entries.map((e, idx) => {
             const isBio = e.metode !== 'manual' && e.akurasi !== 'Manual';
 
             return (
               <motion.div
                 key={e.id ? `${e.id}-${e.waktu_masuk || idx}` : idx}
-                whileHover={{ y: -2, backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.22)' }}
+                whileHover={{ backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.3)' }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 style={{
                   position: 'relative',
@@ -1969,7 +2001,7 @@ export default function GuestBookApp() {
               boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 0 16px rgba(255, 255, 255, 0.12)'
             }}>
               <motion.button
-                whileHover={{ scale: activeTab === 'manual' ? 1 : 1.02, backgroundColor: activeTab === 'manual' ? undefined : 'rgba(255,255,255,0.06)' }}
+                whileHover={{ scale: activeTab === 'manual' ? 1 : 1.02, backgroundColor: activeTab === 'manual' ? undefined : 'rgba(255,255,255,0.08)' }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => { setActiveTab('manual'); resetCheckin(); }}
                 style={{
@@ -1978,12 +2010,12 @@ export default function GuestBookApp() {
                   transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer',
                   background: activeTab === 'manual'
                     ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.45) 0%, rgba(180, 83, 9, 0.65) 100%)'
-                    : 'transparent',
+                    : 'rgba(255, 255, 255, 0.04)',
                   borderWidth: '1px',
                   borderStyle: 'solid',
                   borderColor: activeTab === 'manual'
                     ? 'rgba(254, 240, 138, 0.95) rgba(245, 158, 11, 0.8) rgba(245, 158, 11, 0.8) rgba(245, 158, 11, 0.8)'
-                    : 'transparent',
+                    : 'rgba(255, 255, 255, 0.08)',
                   color: activeTab === 'manual' ? '#FFFFFF' : 'rgba(255,255,255,0.7)',
                   boxShadow: activeTab === 'manual'
                     ? '0 8px 24px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.4)'
@@ -2006,7 +2038,7 @@ export default function GuestBookApp() {
               }} />
 
               <motion.button
-                whileHover={{ scale: activeTab === 'checkin' ? 1 : 1.02, backgroundColor: activeTab === 'checkin' ? undefined : 'rgba(255,255,255,0.06)' }}
+                whileHover={{ scale: activeTab === 'checkin' ? 1 : 1.02, backgroundColor: activeTab === 'checkin' ? undefined : 'rgba(255,255,255,0.08)' }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => { setActiveTab('checkin'); resetCheckin(); }}
                 style={{
@@ -2015,12 +2047,12 @@ export default function GuestBookApp() {
                   transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)', cursor: 'pointer',
                   background: activeTab === 'checkin'
                     ? 'linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(20, 35, 65, 0.85) 100%)'
-                    : 'transparent',
+                    : 'rgba(255, 255, 255, 0.04)',
                   borderWidth: '1px',
                   borderStyle: 'solid',
                   borderColor: activeTab === 'checkin'
                     ? 'rgba(224, 242, 254, 0.95) rgba(56, 189, 248, 0.75) rgba(56, 189, 248, 0.75) rgba(56, 189, 248, 0.75)'
-                    : 'transparent',
+                    : 'rgba(255, 255, 255, 0.08)',
                   color: activeTab === 'checkin' ? '#FFFFFF' : 'rgba(255,255,255,0.7)',
                   boxShadow: activeTab === 'checkin'
                     ? '0 6px 20px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255,255,255,0.3)'
