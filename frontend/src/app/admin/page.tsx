@@ -280,6 +280,276 @@ export default function AdminDashboard() {
     document.body.removeChild(link);
   };
 
+  const loadImageBase64 = (src: string): Promise<string | null> => {
+    return new Promise((resolve) => {
+      if (!src) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0);
+            const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+            resolve(dataURL);
+          } else {
+            resolve(null);
+          }
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  };
+
+  const exportToPDF = async () => {
+    try {
+      const { default: jsPDF } = await import('jspdf');
+      const { default: autoTable } = await import('jspdf-autotable');
+
+      const isVisits = activeTab === 'visits';
+      const doc = new jsPDF({
+        orientation: isVisits ? 'landscape' : 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const todayStr = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+
+      // Kop Instansi BBPMP Jawa Tengah
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(15, 23, 42);
+      doc.text('BALAI BESAR PENJAMINAN MUTU PENDIDIKAN (BBPMP)', pageWidth / 2, 16, { align: 'center' });
+
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text('PROVINSI JAWA TENGAH', pageWidth / 2, 22, { align: 'center' });
+
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Sistem Buku Tamu Digital & Pengenalan Wajah Biometrik', pageWidth / 2, 27, { align: 'center' });
+
+      // Garis Kop Surat
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.5);
+      doc.line(14, 31, pageWidth - 14, 31);
+
+      // Judul Laporan
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(30, 41, 59);
+      const titleText = isVisits
+        ? 'LAPORAN RIWAYAT KUNJUNGAN TAMU'
+        : 'LAPORAN DATA WAJAH BIOMETRIK TERDAFTAR';
+      doc.text(titleText, 14, 40);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`Dicetak pada: ${todayStr} pukul ${timeStr} WIB`, 14, 46);
+
+      if (!isVisits) {
+        const tableData = filteredFaces.map((f, idx) => [
+          (idx + 1).toString(),
+          f.nama || '-',
+          f.jabatan || '-',
+          `${f.n_frames || 1} Frame`,
+          f.registered_at ? new Date(f.registered_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'
+        ]);
+
+        autoTable(doc, {
+          startY: 51,
+          head: [['No', 'Nama Terdaftar', 'Jabatan / Instansi', 'Sampel Frame', 'Tanggal Terdaftar']],
+          body: tableData,
+          theme: 'striped',
+          headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          styles: { font: 'helvetica', fontSize: 9, cellPadding: 3 },
+          columnStyles: {
+            0: { cellWidth: 12, halign: 'center' },
+            3: { cellWidth: 30, halign: 'center' }
+          }
+        });
+
+        doc.save(`Laporan_Biometrik_LPMP_${new Date().toISOString().split('T')[0]}.pdf`);
+      } else {
+        // Pre-fetch base64 images for filtered visits
+        const photoMap: { [key: number]: string | null } = {};
+        await Promise.all(
+          filteredVisits.map(async (v, idx) => {
+            const fullUrl = resolvePhotoUrl(v.foto_url);
+            if (fullUrl) {
+              const b64 = await loadImageBase64(fullUrl);
+              photoMap[idx] = b64;
+            }
+          })
+        );
+
+        const tableData = filteredVisits.map((v, idx) => [
+          (idx + 1).toString(),
+          '', // Placeholder untuk gambar foto
+          v.nama || '-',
+          v.instansi_asal || v.jabatan || '-',
+          `Tujuan: ${v.tujuan_divisi || '-'}\nKeperluan: ${v.keperluan || '-'}`,
+          v.waktu_masuk ? new Date(v.waktu_masuk).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'
+        ]);
+
+        autoTable(doc, {
+          startY: 51,
+          head: [['No', 'Foto', 'Nama Tamu', 'Jabatan / Instansi', 'Tujuan & Keperluan', 'Waktu Masuk']],
+          body: tableData,
+          theme: 'striped',
+          headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 3, verticalAlign: 'middle' },
+          columnStyles: {
+            0: { cellWidth: 10, halign: 'center' },
+            1: { cellWidth: 22, halign: 'center' },
+            2: { cellWidth: 48 },
+            3: { cellWidth: 50 },
+            4: { cellWidth: 85 },
+            5: { cellWidth: 35, halign: 'center' }
+          },
+          didDrawCell: (data) => {
+            if (data.section === 'body' && data.column.index === 1) {
+              const rowIndex = data.row.index;
+              const imgBase64 = photoMap[rowIndex];
+              if (imgBase64) {
+                const cell = data.cell;
+                const size = 12; // 12mm x 12mm size for photo in PDF cell
+                const posX = cell.x + (cell.width - size) / 2;
+                const posY = cell.y + (cell.height - size) / 2;
+                try {
+                  doc.addImage(imgBase64, 'JPEG', posX, posY, size, size);
+                } catch {
+                  // Ignore drawing errors if image format is unsupported
+                }
+              }
+            }
+          }
+        });
+
+        doc.save(`Log_Kunjungan_LPMP_${new Date().toISOString().split('T')[0]}.pdf`);
+      }
+    } catch (e: any) {
+      alert('Gagal membuat dokumen PDF: ' + (e.message || e));
+    }
+  };
+
+  const exportSingleVisitPDF = async (v: VisitLogData) => {
+    try {
+      const { default: jsPDF } = await import('jspdf');
+
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a5'
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+
+      // Kop Instansi BBPMP Jawa Tengah
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      doc.text('BALAI BESAR PENJAMINAN MUTU PENDIDIKAN (BBPMP)', pageWidth / 2, 14, { align: 'center' });
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text('PROVINSI JAWA TENGAH', pageWidth / 2, 19, { align: 'center' });
+
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Sistem Buku Tamu Digital & Verifikasi Wajah Biometrik', pageWidth / 2, 23, { align: 'center' });
+
+      // Garis Pembatas Kop
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.5);
+      doc.line(10, 26, pageWidth - 10, 26);
+
+      // Judul Bukti Kunjungan
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(245, 158, 11);
+      doc.text('BUKTI KUNJUNGAN TAMU', pageWidth / 2, 34, { align: 'center' });
+
+      // Card Background Box
+      doc.setDrawColor(226, 232, 240);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(10, 39, pageWidth - 20, 112, 3, 3, 'FD');
+
+      let startY = 45;
+      const fullPhotoUrl = resolvePhotoUrl(v.foto_url);
+      if (fullPhotoUrl) {
+        const photoB64 = await loadImageBase64(fullPhotoUrl);
+        if (photoB64) {
+          const imgSize = 34;
+          const imgX = (pageWidth - imgSize) / 2;
+          try {
+            doc.addImage(photoB64, 'JPEG', imgX, startY, imgSize, imgSize);
+            doc.setDrawColor(56, 189, 248);
+            doc.setLineWidth(0.5);
+            doc.rect(imgX, startY, imgSize, imgSize);
+          } catch {
+            // ignore
+          }
+          startY += 38;
+        }
+      }
+
+      const items = [
+        { label: 'Nama Tamu', val: v.nama || '-' },
+        { label: 'Jabatan / Instansi', val: v.instansi_asal || v.jabatan || '-' },
+        { label: 'Tujuan Divisi', val: v.tujuan_divisi || '-' },
+        { label: 'Keperluan', val: v.keperluan || '-' },
+        { label: 'Waktu Masuk', val: v.waktu_masuk ? new Date(v.waktu_masuk).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '-' },
+        { label: 'Metode Check-in', val: v.metode === 'biometrik' ? `Biometrik AI (Akurasi: ${v.akurasi || '100%'})` : 'Manual Check-in' }
+      ];
+
+      const labelX = 16;
+      const valX = 52;
+      let currY = startY + 4;
+
+      items.forEach((item) => {
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(71, 85, 105);
+        doc.text(item.label, labelX, currY);
+        doc.text(':', valX - 2, currY);
+
+        doc.setFont('helvetica', item.label === 'Nama Tamu' ? 'bold' : 'normal');
+        doc.setTextColor(15, 23, 42);
+
+        const splitText = doc.splitTextToSize(item.val, pageWidth - valX - 16);
+        doc.text(splitText, valX, currY);
+        currY += (splitText.length * 4.2) + 2.5;
+      });
+
+      // Footer Note
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(148, 163, 184);
+      doc.text('Dokumen ini dicetak otomatis dari Sistem Buku Tamu Digital BBPMP Jawa Tengah.', pageWidth / 2, 162, { align: 'center' });
+
+      const sanitizeName = (v.nama || 'Tamu').replace(/\s+/g, '_');
+      doc.save(`Bukti_Kunjungan_${sanitizeName}_${v.id}.pdf`);
+    } catch (e: any) {
+      alert('Gagal mengunduh PDF kunjungan: ' + (e.message || e));
+    }
+  };
+
   const filteredFaces = faces.filter(face => {
     const matchesSearch = face.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (face.jabatan && face.jabatan.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -355,7 +625,7 @@ export default function AdminDashboard() {
         <motion.div initial={{ opacity: 0, scale: 0.9, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 25 }} className={`panel-glass ${styles.authPanel}`}>
           <div className={styles.authHeader}>
             <h1 className={styles.authTitle}>
-              <span className={styles.authIcon}>🔐</span> Akses Admin
+              Akses Admin
             </h1>
             <p className={styles.authSubtitle}>Masukkan PIN 6 digit</p>
           </div>
@@ -421,11 +691,11 @@ export default function AdminDashboard() {
             <h1 className={styles.headerTitle}>
               <span>ADMIN DASHBOARD</span>
               <span style={{ fontSize: '0.72rem', padding: '3px 10px', borderRadius: '20px', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#34D399', fontWeight: 700, textTransform: 'none', letterSpacing: '0.5px' }}>
-                🟢 DATABASE ACTIVE
+                DATABASE ACTIVE
               </span>
             </h1>
             <p className={styles.headerSubtitle}>
-              🏛️ BBPMP PROVINSI JAWA TENGAH — SISTEM KUNJUNGAN & BIOMETRIK
+              BBPMP PROVINSI JAWA TENGAH — SISTEM KUNJUNGAN & BIOMETRIK
             </p>
           </div>
           <div className={styles.headerActionGroup}>
@@ -437,6 +707,21 @@ export default function AdminDashboard() {
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               <span>Unduh CSV</span>
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.04, boxShadow: '0 8px 24px rgba(239, 68, 68, 0.4)' }}
+              whileTap={{ scale: 0.96 }}
+              onClick={exportToPDF}
+              className={styles.btnPdf}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M12 18v-6"></path>
+                <path d="m9 15 3 3 3-3"></path>
+              </svg>
+              <span>Unduh PDF</span>
             </motion.button>
 
             <motion.button
@@ -561,7 +846,7 @@ export default function AdminDashboard() {
                   >
                     <div className={styles.filterHeader}>
                       <span className={styles.filterTitle}>
-                        <span className={styles.filterIcon}>⚙️</span> Filter Data Wajah
+                        Filter Data Wajah
                       </span>
                       {(filterFaceSample !== 'all' || filterFaceDateRange !== 'all') && (
                         <motion.button
@@ -570,7 +855,7 @@ export default function AdminDashboard() {
                           onClick={() => { setFilterFaceSample('all'); setFilterFaceDateRange('all'); }}
                           className={styles.filterResetBtn}
                         >
-                          🔄 Reset
+                          Reset
                         </motion.button>
                       )}
                     </div>
@@ -609,10 +894,10 @@ export default function AdminDashboard() {
                       </label>
                       <div className={styles.filterDateList}>
                         {[
-                          { id: 'all', label: '🌐 Semua Waktu' },
-                          { id: 'today', label: '📅 Hari Ini' },
-                          { id: '7days', label: '🗓️ 7 Hari Terakhir' },
-                          { id: 'month', label: '📆 Bulan Ini' }
+                          { id: 'all', label: 'Semua Waktu' },
+                          { id: 'today', label: 'Hari Ini' },
+                          { id: '7days', label: '7 Hari Terakhir' },
+                          { id: 'month', label: 'Bulan Ini' }
                         ].map(d => {
                           const isActive = filterFaceDateRange === d.id;
                           return (
@@ -663,7 +948,7 @@ export default function AdminDashboard() {
                   >
                     <div className={styles.filterHeader}>
                       <span className={styles.filterTitle}>
-                        <span className={styles.filterIcon}>⚙️</span> Filter Kunjungan
+                        Filter Kunjungan
                       </span>
                       {(filterMetode !== 'all' || filterDateRange !== 'all') && (
                         <motion.button
@@ -672,7 +957,7 @@ export default function AdminDashboard() {
                           onClick={() => { setFilterMetode('all'); setFilterDateRange('all'); }}
                           className={styles.filterResetBtn}
                         >
-                          🔄 Reset
+                          Reset
                         </motion.button>
                       )}
                     </div>
@@ -685,8 +970,8 @@ export default function AdminDashboard() {
                       <div className={styles.filterMethodGrid}>
                         {[
                           { id: 'all', label: 'Semua' },
-                          { id: 'biometrik', label: '🛡️ Biometric' },
-                          { id: 'manual', label: '📝 Manual' }
+                          { id: 'biometrik', label: 'Biometric' },
+                          { id: 'manual', label: 'Manual' }
                         ].map(m => {
                           const isActive = filterMetode === m.id;
                           return (
@@ -711,10 +996,10 @@ export default function AdminDashboard() {
                       </label>
                       <div className={styles.filterDateList}>
                         {[
-                          { id: 'all', label: '🌐 Semua Waktu' },
-                          { id: 'today', label: '📅 Hari Ini' },
-                          { id: '7days', label: '🗓️ 7 Hari Terakhir' },
-                          { id: 'month', label: '📆 Bulan Ini' }
+                          { id: 'all', label: 'Semua Waktu' },
+                          { id: 'today', label: 'Hari Ini' },
+                          { id: '7days', label: '7 Hari Terakhir' },
+                          { id: 'month', label: 'Bulan Ini' }
                         ].map(d => {
                           const isActive = filterDateRange === d.id;
                           return (
@@ -821,7 +1106,7 @@ export default function AdminDashboard() {
                           </div>
                           {f.edited_at && (
                             <div style={{ fontSize: '0.72rem', color: '#F59E0B', marginTop: '4px', fontWeight: 600 }} title={`Terakhir diedit pada: ${new Date(f.edited_at).toLocaleString('id-ID')}`}>
-                              ✏️ Diedit {new Date(f.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              Diedit {new Date(f.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                             </div>
                           )}
                         </td>
@@ -947,7 +1232,7 @@ export default function AdminDashboard() {
                           </div>
                           {v.edited_at && (
                             <div style={{ fontSize: '0.72rem', color: '#F59E0B', marginTop: '4px', fontWeight: 600 }} title={`Terakhir diedit pada: ${new Date(v.edited_at).toLocaleString('id-ID')}`}>
-                              ✏️ Diedit {new Date(v.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              Diedit {new Date(v.edited_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                             </div>
                           )}
                         </td>
@@ -961,30 +1246,25 @@ export default function AdminDashboard() {
                             </span>
                           ) : (
                             <span className={styles.badgeManual}>
-                              📝 Manual
+                              Manual
                             </span>
                           )}
                         </td>
                         <td className={styles.tableTdRight}>
                           <div className={styles.actionBtnGroup}>
-                            {v.foto_url && (
-                              <motion.a
-                                href={resolvePhotoUrl(v.foto_url)}
-                                download={`Foto_${v.nama.replace(/\s+/g, '_')}.jpg`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                whileHover={{ scale: 1.1, color: '#38BDF8', backgroundColor: 'rgba(56, 189, 248, 0.1)' }}
-                                whileTap={{ scale: 0.95 }}
-                                className={styles.actionIconBtn}
-                                title="Download Foto JPEG"
-                              >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                  <polyline points="7 10 12 15 17 10"></polyline>
-                                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                                </svg>
-                              </motion.a>
-                            )}
+                            <motion.button
+                              onClick={() => exportSingleVisitPDF(v)}
+                              whileHover={{ scale: 1.1, color: '#38BDF8', backgroundColor: 'rgba(56, 189, 248, 0.1)' }}
+                              whileTap={{ scale: 0.95 }}
+                              className={styles.actionIconBtn}
+                              title="Unduh PDF Bukti Kunjungan"
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                              </svg>
+                            </motion.button>
                             <motion.button
                               whileHover={{ scale: 1.1, color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)' }}
                               whileTap={{ scale: 0.95 }}

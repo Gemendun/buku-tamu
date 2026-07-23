@@ -195,7 +195,7 @@ function GuidedPosePanel({
             boxShadow: `0 0 16px ${themeColor}40`
           }}>
             <span style={{ color: themeColor, fontSize: 16, fontWeight: 800 }}>
-              {isErr ? '⚠️' : isOk ? '✓' : '👤'}
+              {isErr ? '!' : isOk ? '✓' : ''}
             </span>
           </div>
 
@@ -350,7 +350,6 @@ function CameraCard({
             alignItems: 'center',
             gap: '6px'
           }}>
-            <span style={{ fontSize: 13 }}>⚠️</span>
             <span style={{ color: '#ffffff', fontWeight: 800, fontSize: 12, letterSpacing: '0.02em', fontFamily: "'Outfit', sans-serif" }}>{scanWarning}</span>
           </div>
         </div>
@@ -1120,7 +1119,7 @@ function StatusBadge({ status, message, onClose }: { status: AppStatus; message:
             boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18
           }}>
-            {isError ? '⚠️' : isProcessing ? '⚡' : '✅'}
+            {isError ? '!' : isProcessing ? '...' : '✓'}
           </div>
 
           <div style={{ flex: 1, color: '#FFFFFF', fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.4, textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
@@ -1167,16 +1166,6 @@ function PermissionModal({ onAllow, onDeny }: { onAllow: () => void; onDeny: () 
         animation: 'modalIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20,
       }}>
-        {/* Icon */}
-        <div style={{
-          width: 80, height: 80, borderRadius: 18, fontSize: 36,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'linear-gradient(135deg, rgba(0,48,135,0.4), rgba(56,189,248,0.2))',
-          border: '1.5px solid var(--border-accent)',
-          boxShadow: '0 8px 24px rgba(0,48,135,0.4)',
-          animation: 'float 3s ease-in-out infinite',
-        }}>📷</div>
-
         {/* Text */}
         <div style={{ textAlign: 'center' }}>
           <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--text-0)', marginBottom: 8 }}>
@@ -1194,17 +1183,17 @@ function PermissionModal({ onAllow, onDeny }: { onAllow: () => void; onDeny: () 
           border: '1px solid var(--border-1)',
           fontSize: 12, color: 'var(--gov-300)', lineHeight: 1.5,
         }}>
-          <span style={{ display: 'block', marginBottom: 4 }}>🔒 <strong>Kepatuhan UU PDP No. 27/2022:</strong></span>
+          <span style={{ display: 'block', marginBottom: 4 }}><strong>Kepatuhan UU PDP No. 27/2022:</strong></span>
           Data wajah merupakan Data Pribadi Spesifik. Gambar hanya diproses di server lokal (tanpa pihak ketiga) dan <strong>tidak disimpan permanen</strong>. Menyetujui berarti Anda memberikan persetujuan eksplisit.
         </div>
 
         {/* Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button onClick={onAllow} className="btn btn-gov" style={{ width: '100%', padding: '14px' }}>
-            ✅ Izinkan Akses Kamera
+            Izinkan Akses Kamera
           </button>
           <button onClick={onDeny} className="btn btn-ghost" style={{ width: '100%' }}>
-            ✋ Tidak, Isi Manual Saja
+            Tidak, Isi Manual Saja
           </button>
         </div>
 
@@ -1237,15 +1226,6 @@ function ConsentModal({ onAllow, onDeny }: { onAllow: () => void; onDeny: () => 
         animation: 'modalIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20,
       }}>
-        <div style={{
-          width: 80, height: 80, borderRadius: 18, fontSize: 36,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'linear-gradient(135deg, rgba(0,48,135,0.4), rgba(56,189,248,0.2))',
-          border: '1.5px solid var(--border-accent)',
-          boxShadow: '0 8px 24px rgba(0,48,135,0.4)',
-          animation: 'float 3s ease-in-out infinite',
-        }}>🧑‍💻</div>
-
         <div style={{ textAlign: 'center' }}>
           <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--text-0)', marginBottom: 8 }}>
             Persetujuan Verifikasi Wajah
@@ -1257,10 +1237,10 @@ function ConsentModal({ onAllow, onDeny }: { onAllow: () => void; onDeny: () => 
 
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button onClick={onAllow} className="btn btn-gov" style={{ width: '100%', padding: '14px' }}>
-            ✅ Ya, Lanjut Verifikasi Wajah
+            Ya, Lanjut Verifikasi Wajah
           </button>
           <button onClick={onDeny} className="btn btn-ghost" style={{ width: '100%' }}>
-            ✋ Tidak, Langsung Cetak Kunjungan
+            Tidak, Langsung Cetak Kunjungan
           </button>
         </div>
       </div>
@@ -1390,7 +1370,7 @@ function VisitLog() {
                         background: 'rgba(56, 189, 248, 0.1)', padding: '2px 8px', borderRadius: 6,
                         border: '1px solid rgba(56, 189, 248, 0.2)'
                       }}>
-                        🏢 {e.instansi_asal || e.jabatan}
+                        {e.instansi_asal || e.jabatan}
                       </span>
                     )}
                   </div>
@@ -1426,7 +1406,7 @@ function VisitLog() {
                   </span>
 
                   <span style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <span>🕒</span> {fmt(e.waktu_masuk)}
+                    {fmt(e.waktu_masuk)}
                   </span>
                 </div>
               </motion.div>
@@ -1476,7 +1456,7 @@ function BoardingPassCard({ result }: { result: any }) {
               fontSize: 32, fontWeight: 900, color: 'var(--gold-300)', flexShrink: 0,
               boxShadow: 'inset 0 0 20px rgba(245,158,11,0.2)'
             }}>
-              {result.nama ? result.nama.charAt(0).toUpperCase() : '👤'}
+              {result.nama ? result.nama.charAt(0).toUpperCase() : '?'}
             </div>
           )}
           <div style={{ flex: 1 }}>
@@ -1511,7 +1491,7 @@ function BoardingPassCard({ result }: { result: any }) {
           <div style={{ textAlign: 'right' }}>
             <p style={{ fontSize: 9, color: 'var(--text-2)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: 1 }}>Validasi</p>
             <p style={{ fontSize: 12, fontWeight: 800, color: isBio ? 'var(--gold-300)' : 'var(--accent-400)', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', textShadow: '0 0 10px rgba(245,158,11,0.3)' }}>
-              {isBio ? '🛡️ BIOMETRIK AI' : '📝 MANUAL ENTRY'}
+              {isBio ? 'BIOMETRIK AI' : 'MANUAL ENTRY'}
             </p>
           </div>
         </div>
@@ -2336,7 +2316,6 @@ export default function GuestBookApp() {
               onMouseEnter={(e) => (e.currentTarget.style.color = 'rgba(245, 158, 11, 0.85)')}
               onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255, 255, 255, 0.35)')}
             >
-              <span>🔐</span>
               <span>Akses Dashboard Admin</span>
             </Link>
           </div>
@@ -2442,7 +2421,7 @@ export default function GuestBookApp() {
                   className="btn btn-gold"
                   style={{ flex: 1, padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 800, boxShadow: '0 8px 24px rgba(245, 158, 11, 0.4)' }}
                 >
-                  🖨️ Cetak VIP Pass
+                  Cetak VIP Pass
                 </button>
                 <button
                   onClick={resetCheckin}

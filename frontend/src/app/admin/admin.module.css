@@ -848,6 +848,25 @@
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.btnPdf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, rgba(35, 20, 35, 0.85) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.75);
+  border-top: 1px solid rgba(254, 202, 202, 0.95);
+  color: #FCA5A5;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .btnRefresh {
   display: flex;
   align-items: center;

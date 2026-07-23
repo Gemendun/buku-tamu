@@ -220,7 +220,7 @@ function VisitLog() {
                                 justifyContent: 'center',
                                 fontSize: 20
                             },
-                            children: e.metode === 'manual' ? '📝' : '👤'
+                            children: e.metode === 'manual' ? 'M' : 'B'
                         }, void 0, false, {
                             fileName: "[project]/src/app/page.tsx",
                             lineNumber: 1018,
@@ -236,73 +236,55 @@ function VisitLog() {
                                     style: {
                                         display: 'flex',
                                         alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        marginBottom: 6
+                                        gap: 8,
+                                        marginBottom: 4
                                     },
                                     children: [
-                                        jsxDEV("p", {
+                                        jsxDEV("span", {
                                             style: {
                                                 fontWeight: 800,
+                                                color: '#FFFFFF',
                                                 fontSize: 14,
-                                                color: 'var(--text-0)',
-                                                letterSpacing: '0.02em',
-                                                whiteSpace: 'nowrap',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis'
+                                                letterSpacing: '-0.01em'
                                             },
                                             children: e.nama
                                         }, void 0, false, {
                                             fileName: "[project]/src/app/page.tsx",
-                                            lineNumber: 1031,
-                                            columnNumber: 19
+                                            lineNumber: 1027,
+                                            columnNumber: 21
                                         }, this),
-                                        jsxDEV("span", {
+                                        e.metode === 'biometrik' && jsxDEV("span", {
                                             style: {
                                                 fontSize: 10,
-                                                flexShrink: 0,
-                                                padding: '4px 10px',
-                                                borderRadius: 99,
-                                                fontFamily: 'monospace',
+                                                background: 'rgba(56, 189, 248, 0.15)',
+                                                color: '#38BDF8',
+                                                padding: '2px 8px',
+                                                borderRadius: 6,
                                                 fontWeight: 700,
-                                                letterSpacing: '0.05em',
-                                                background: e.metode === 'manual' || e.akurasi === 'Manual' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(16, 185, 129, 0.15)',
-                                                color: e.metode === 'manual' || e.akurasi === 'Manual' ? 'var(--text-2)' : '#4ADE80',
-                                                border: e.metode === 'manual' || e.akurasi === 'Manual' ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(16, 185, 129, 0.3)',
-                                                boxShadow: e.metode === 'manual' || e.akurasi === 'Manual' ? 'none' : '0 0 10px rgba(16,185,129,0.1)'
+                                                border: '1px solid rgba(56, 189, 248, 0.3)'
                                             },
-                                            children: e.metode === 'manual' || e.akurasi === 'Manual' ? 'PENGUNJUNG' : 'MEMBER'
-                                        }, void 0, false, {
+                                            children: [
+                                                "AI ",
+                                                e.akurasi
+                                            ]
+                                        }, void 0, true, {
                                             fileName: "[project]/src/app/page.tsx",
-                                            lineNumber: 1034,
-                                            columnNumber: 19
+                                            lineNumber: 1029,
+                                            columnNumber: 48
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/app/page.tsx",
-                                    lineNumber: 1030,
-                                    columnNumber: 17
-                                }, this),
-                                jsxDEV("p", {
-                                    style: {
-                                        fontSize: 12,
-                                        color: 'rgba(255,255,255,0.7)',
-                                        fontWeight: 500,
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap'
-                                    },
-                                    children: e.keperluan || 'Kunjungan Umum'
-                                }, void 0, false, {
-                                    fileName: "[project]/src/app/page.tsx",
-                                    lineNumber: 1048,
-                                    columnNumber: 17
+                                    lineNumber: 1026,
+                                    columnNumber: 19
                                 }, this),
                                 jsxDEV("div", {
                                     style: {
                                         display: 'flex',
                                         alignItems: 'center',
-                                        gap: 16,
-                                        marginTop: 8
+                                        gap: 14,
+                                        fontSize: 12,
+                                        color: 'rgba(255, 255, 255, 0.6)'
                                     },
                                     children: [
                                         e.instansi_asal && jsxDEV("div", {
@@ -312,17 +294,6 @@ function VisitLog() {
                                                 gap: 6
                                             },
                                             children: [
-                                                jsxDEV("span", {
-                                                    style: {
-                                                        fontSize: 12,
-                                                        opacity: 0.6
-                                                    },
-                                                    children: "🏢"
-                                                }, void 0, false, {
-                                                    fileName: "[project]/src/app/page.tsx",
-                                                    lineNumber: 1056,
-                                                    columnNumber: 23
-                                                }, this),
                                                 jsxDEV("span", {
                                                     style: {
                                                         fontSize: 11,
@@ -342,7 +313,7 @@ function VisitLog() {
                                         }, void 0, true, {
                                             fileName: "[project]/src/app/page.tsx",
                                             lineNumber: 1055,
-                                            columnNumber: 21
+                                            columnNumber: 41
                                         }, this),
                                         jsxDEV("div", {
                                             style: {
@@ -353,21 +324,8 @@ function VisitLog() {
                                             children: [
                                                 jsxDEV("span", {
                                                     style: {
-                                                        fontSize: 12,
-                                                        opacity: 0.6
-                                                    },
-                                                    children: "🕒"
-                                                }, void 0, false, {
-                                                    fileName: "[project]/src/app/page.tsx",
-                                                    lineNumber: 1063,
-                                                    columnNumber: 21
-                                                }, this),
-                                                jsxDEV("span", {
-                                                    style: {
                                                         fontSize: 11,
-                                                        fontFamily: 'monospace',
-                                                        color: 'var(--text-3)',
-                                                        fontWeight: 600
+                                                        color: 'rgba(255, 255, 255, 0.5)'
                                                     },
                                                     children: fmt(e.waktu_masuk)
                                                 }, void 0, false, {
